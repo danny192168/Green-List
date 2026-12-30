@@ -8,7 +8,6 @@ import { Button } from "@astryxdesign/core/Button";
 import { DropdownMenu, type DropdownMenuOption } from "@astryxdesign/core/DropdownMenu";
 import {
   ArrowLeft,
-  ChevronDown,
   Compass,
   Heart,
   LayoutList,
@@ -287,10 +286,9 @@ export function SiteHeader() {
                     type="button"
                     aria-label={`Signed in as ${currentUser.name}. Account and demo switcher`}
                     title={`Signed in as ${currentUser.name}`}
-                    className="relative inline-flex h-11 shrink-0 items-center gap-1 rounded-full border border-white/25 bg-white/10 pl-1 pr-1.5 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime aria-expanded:bg-white/20 lg:h-9 lg:pr-2"
+                    className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 p-0 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime aria-expanded:bg-white/20 lg:size-9"
                   >
                     <Avatar name={currentUser.name} size="xsm" />
-                    <ChevronDown className="size-4 text-white/85" aria-hidden />
                   </button>
                 );
               }}

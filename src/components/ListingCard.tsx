@@ -26,7 +26,7 @@ export function ListingCard({ listing, headingLevel = 3, priority = false }: Lis
   const href = `/listing/${listing.id}`;
 
   return (
-    <article className="gl-card group relative flex flex-col overflow-hidden has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-pine">
+    <article className="gl-card group relative isolate flex flex-col overflow-hidden has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-pine">
       <figure className="relative aspect-[4/3] overflow-hidden bg-pine-soft">
         <Image
           src={listing.photos[0].src}

@@ -138,6 +138,13 @@
   .gl-skeleton-card {
     overflow: hidden;
   }
+
+  /* Astryx's AppShell header wrapper defaults to z-index: 1, which traps our
+     sticky header in a lower stacking context than card overlays. Lift the
+     wrapper so the navigation always paints above page content. */
+  .astryx-app-shell-header {
+    z-index: 40 !important;
+  }
 }
 
 @keyframes gl-shimmer {

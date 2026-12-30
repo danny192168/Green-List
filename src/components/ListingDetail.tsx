@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,6 +14,8 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Copy,
   HandHeart,
@@ -28,6 +30,7 @@ import {
 } from 'lucide-react';
 import { ClaimDialog } from '@/components/ClaimDialog';
 import { DealTag } from '@/components/DealTag';
+import { copyText } from '@/lib/clipboard';
 import { categoryLabel, formatPeso, giverFor } from '@/lib/display';
 import { useLastBrowseHref } from '@/lib/browse-history';
 import { threadIdFor } from '@/lib/messaging';
@@ -44,7 +47,7 @@ import {
   sentAgo,
   type Timing,
 } from '@/lib/time';
-import type { Claim, MockUser } from '@/lib/types';
+import type { Claim, DealType, MockUser, Photo } from '@/lib/types';
 
 function deadlineDetail(endsAt: number | null, timing: Timing, status: string): string {
   if (status === 'pending') return 'Paused while marked as pending';
@@ -227,6 +230,157 @@ function SentNote({
   );
 }
 
+
+const AUTO_ADVANCE_MS = 4500;
+
+function subscribeVisibility(onChange: () => void) {
+  document.addEventListener('visibilitychange', onChange);
+  return () => document.removeEventListener('visibilitychange', onChange);
+}
+
+interface ListingGalleryProps {
+  photos: Photo[];
+  dealType: DealType;
+  price?: number;
+  pending: boolean;
+  given: boolean;
+}
+
+/** Main listing photo with thumbnails, prev/next arrows, and an idle auto-slide. */
+function ListingGallery({ photos, dealType, price, pending, given }: ListingGalleryProps) {
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [idleTick, setIdleTick] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const pageHidden = useSyncExternalStore(
+    subscribeVisibility,
+    () => document.hidden,
+    () => false,
+  );
+
+  const count = photos.length;
+  const safeIndex = Math.min(photoIndex, count - 1);
+  const activePhoto = photos[safeIndex];
+
+  useEffect(() => {
+    if (count < 2 || hovered || focused || pageHidden) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(() => {
+      setPhotoIndex((current) => (current + 1) % count);
+    }, AUTO_ADVANCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [count, safeIndex, hovered, focused, pageHidden, idleTick]);
+
+  const goTo = (next: number) => {
+    setPhotoIndex(((next % count) + count) % count);
+    setIdleTick((tick) => tick + 1);
+  };
+
+  const arrowClass =
+    'absolute top-1/2 z-10 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/95 text-ink shadow-card backdrop-blur-sm transition-colors hover:border-pine hover:text-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine';
+
+  return (
+    <div
+      role="group"
+      aria-roledescription="carousel"
+      aria-label="Listing photos"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+      }}
+    >
+      <figure className="relative isolate aspect-[4/3] overflow-hidden rounded-[12px] border border-line bg-pine-soft shadow-panel">
+        <Image
+          key={activePhoto.src}
+          src={activePhoto.src}
+          alt={activePhoto.alt}
+          fill
+          priority
+          unoptimized={activePhoto.src.startsWith('data:')}
+          sizes="(min-width: 1024px) 760px, 100vw"
+          className="object-cover"
+        />
+        <span className="absolute left-3 top-3 z-10 inline-flex">
+          <DealTag dealType={dealType} price={price} size="lg" />
+        </span>
+        {pending ? (
+          <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 font-heading text-[12px] font-bold uppercase leading-none tracking-[0.06em] text-pine shadow-card backdrop-blur-sm">
+            <Clock3 className="size-3.5" strokeWidth={2.6} aria-hidden />
+            Pending
+          </span>
+        ) : given ? (
+          <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 font-heading text-[12px] font-bold uppercase leading-none tracking-[0.06em] text-pine shadow-card backdrop-blur-sm">
+            <PackageCheck className="size-3.5" strokeWidth={2.6} aria-hidden />
+            Given
+          </span>
+        ) : null}
+        {count > 1 ? (
+          <>
+            <button
+              type="button"
+              aria-label="Previous photo"
+              title="Previous photo"
+              onClick={() => goTo(safeIndex - 1)}
+              className={`${arrowClass} left-2 sm:left-3`}
+            >
+              <ChevronLeft className="size-5" strokeWidth={2.5} aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label="Next photo"
+              title="Next photo"
+              onClick={() => goTo(safeIndex + 1)}
+              className={`${arrowClass} right-2 sm:right-3`}
+            >
+              <ChevronRight className="size-5" strokeWidth={2.5} aria-hidden />
+            </button>
+            <span className="absolute bottom-3 right-3 z-10 rounded-full bg-white/95 px-2.5 py-1 font-heading text-[11px] font-bold text-ink shadow-card backdrop-blur-sm">
+              Photo {safeIndex + 1} of {count}
+            </span>
+          </>
+        ) : null}
+      </figure>
+
+      {count > 1 ? (
+        <div
+          className="gl-hide-scrollbar mt-2.5 flex gap-2.5 overflow-x-auto pb-1"
+          role="group"
+          aria-label="More photos"
+        >
+          {photos.map((photo, index) => {
+            const active = index === safeIndex;
+            return (
+              <button
+                key={`${photo.src}-${index}`}
+                type="button"
+                aria-label={`Show photo ${index + 1}: ${photo.alt}`}
+                aria-pressed={active}
+                onClick={() => goTo(index)}
+                className={`relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-[8px] border-2 transition-[border-color,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine sm:w-24 ${
+                  active
+                    ? 'border-pine'
+                    : 'border-transparent opacity-65 hover:border-line-strong hover:opacity-100'
+                }`}
+              >
+                <Image
+                  src={photo.src}
+                  alt=""
+                  fill
+                  unoptimized={photo.src.startsWith('data:')}
+                  sizes="96px"
+                  className="object-cover"
+                />
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function ListingDetail({ listingId }: { listingId: string }) {
   const router = useRouter();
   const {
@@ -243,7 +397,6 @@ export function ListingDetail({ listingId }: { listingId: string }) {
     setListingStatus,
     ensureThread,
   } = useGreenList();
-  const [photoIndex, setPhotoIndex] = useState(0);
   const backHref = useLastBrowseHref();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -267,8 +420,6 @@ export function ListingDetail({ listingId }: { listingId: string }) {
       : undefined;
   const saved = signedIn && savedIds.has(listing.id);
   const reserver = users.find((user) => user.id === listing.reservedForUserId);
-  const photos = listing.photos;
-  const activePhoto = photos[Math.min(photoIndex, photos.length - 1)];
   const signInHref = `/sign-in?next=${encodeURIComponent(`/listing/${listing.id}`)}`;
 
   const primary =
@@ -286,23 +437,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
     !myClaim;
 
   const copyLink = async () => {
-    const url = window.location.href;
-    let didCopy = false;
-    try {
-      await navigator.clipboard.writeText(url);
-      didCopy = true;
-    } catch {
-      // Older browsers or a denied permission: fall back to a temporary field.
-      const field = document.createElement('textarea');
-      field.value = url;
-      field.setAttribute('readonly', '');
-      field.style.position = 'fixed';
-      field.style.opacity = '0';
-      document.body.appendChild(field);
-      field.select();
-      didCopy = document.execCommand('copy');
-      document.body.removeChild(field);
-    }
+    const didCopy = await copyText(window.location.href);
     if (didCopy) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
@@ -736,61 +871,14 @@ export function ListingDetail({ listingId }: { listingId: string }) {
       <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(420px,500px)]">
         {/* Gallery */}
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <figure className="relative aspect-[4/3] overflow-hidden rounded-[12px] border border-line bg-pine-soft shadow-panel">
-            <Image
-              key={activePhoto.src}
-              src={activePhoto.src}
-              alt={activePhoto.alt}
-              fill
-              priority
-              unoptimized={activePhoto.src.startsWith('data:')}
-              sizes="(min-width: 1024px) 760px, 100vw"
-              className="object-cover"
-            />
-            <span className="absolute left-3 top-3 inline-flex">
-              <DealTag dealType={listing.dealType} price={listing.price} size="lg" />
-            </span>
-            {pending ? (
-              <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 font-heading text-[12px] font-bold uppercase leading-none tracking-[0.06em] text-pine shadow-card backdrop-blur-sm">
-                <Clock3 className="size-3.5" strokeWidth={2.6} aria-hidden />
-                Pending
-              </span>
-            ) : given ? (
-              <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 font-heading text-[12px] font-bold uppercase leading-none tracking-[0.06em] text-pine shadow-card backdrop-blur-sm">
-                <PackageCheck className="size-3.5" strokeWidth={2.6} aria-hidden />
-                Given
-              </span>
-            ) : null}
-            {photos.length > 1 ? (
-              <span className="absolute bottom-3 right-3 rounded-full bg-white/95 px-2.5 py-1 font-heading text-[11px] font-bold text-ink shadow-card backdrop-blur-sm">
-                Photo {Math.min(photoIndex, photos.length - 1) + 1} of {photos.length}
-              </span>
-            ) : null}
-          </figure>
-
-          {photos.length > 1 ? (
-            <div className="mt-2.5 flex gap-2.5" role="group" aria-label="More photos">
-              {photos.map((photo, index) => {
-                const active = index === Math.min(photoIndex, photos.length - 1);
-                return (
-                  <button
-                    key={photo.src}
-                    type="button"
-                    aria-label={`Show photo ${index + 1}: ${photo.alt}`}
-                    aria-pressed={active}
-                    onClick={() => setPhotoIndex(index)}
-                    className={`relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-[8px] border-2 transition-[border-color,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine sm:w-24 ${
-                      active
-                        ? 'border-pine'
-                        : 'border-transparent opacity-65 hover:border-line-strong hover:opacity-100'
-                    }`}
-                  >
-                    <Image src={photo.src} alt="" fill unoptimized={photo.src.startsWith('data:')} sizes="96px" className="object-cover" />
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
+          <ListingGallery
+            key={listing.id}
+            photos={listing.photos}
+            dealType={listing.dealType}
+            price={listing.price}
+            pending={pending}
+            given={given}
+          />
         </div>
 
         {/* Summary sheet */}

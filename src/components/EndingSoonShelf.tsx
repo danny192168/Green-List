@@ -21,7 +21,7 @@ export function DeadlineTicket({ listing, now }: DeadlineTicketProps) {
   const giver = giverFor(listing);
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-[10px] border border-line bg-white shadow-card transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card-hover has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-pine motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-[10px] border border-line bg-white shadow-card transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card-hover has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-pine motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="flex flex-1 items-start gap-2.5 p-2.5">
         <figure className="relative size-[64px] shrink-0 overflow-hidden rounded-[9px] bg-pine-soft sm:size-[72px]">
           <Image
