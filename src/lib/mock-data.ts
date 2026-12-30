@@ -1,9 +1,72 @@
 import type { Category, MockUser, SeedListing } from './types';
 import { DAY, HOUR, MINUTE } from './time';
 
-export const CITY = 'Portland, OR';
-export const CITY_NAME = 'Portland';
-export const NEIGHBORHOOD_NOTE = 'NE Alberta St & nearby';
+export const CITY_NAME = 'Baguio';
+export const CITY_LABEL = 'Baguio, Benguet';
+
+/** Cities and towns on the board. Baguio is the default. */
+export const CITIES = ['Baguio', 'La Trinidad', 'Itogon', 'Tuba'] as const;
+export type City = (typeof CITIES)[number];
+
+/** Barangays and places people can pick from, or type their own. */
+export const AREAS_BY_CITY: Record<City, readonly string[]> = {
+  Baguio: [
+    'Trancoville',
+    'Session Road',
+    'Mines View',
+    'Aurora Hill',
+    'Camp John Hay',
+    'Scout Barrio',
+    'Upper General Luna',
+  ],
+  'La Trinidad': ['Poblacion', 'Balili', 'Betag', 'Puguis'],
+  Itogon: ['Poblacion', 'Tuding', 'Ucab'],
+  Tuba: ['Poblacion', 'Camp 4', 'Twin Peaks'],
+};
+
+export const AREAS = AREAS_BY_CITY.Baguio;
+
+/** The shorter set the landing page shows as quick links. */
+export const POST_CONDITIONS = [
+  'New',
+  'Like new',
+  'Good',
+  'Fair',
+  'Needs repair',
+] as const;
+
+export const TAG_SUGGESTIONS = [
+  'Furniture',
+  'Electronics',
+  'Home & kitchen',
+  'Books & media',
+  'Clothing',
+  'Outdoors',
+  'Hobbies',
+  'Repairable',
+  'Vintage',
+  'Kids',
+  'Moving',
+  'Bundle',
+] as const;
+
+export const LANDING_AREAS = [
+  'Trancoville',
+  'Session Road',
+  'Mines View',
+  'Aurora Hill',
+  'Camp John Hay',
+] as const;
+
+/** Every area across every city, in a stable order. */
+export const ALL_AREAS: readonly string[] = Array.from(
+  new Set(Object.values(AREAS_BY_CITY).flat()),
+);
+
+export function areasForCity(city: string | null): readonly string[] {
+  if (city && city in AREAS_BY_CITY) return AREAS_BY_CITY[city as City];
+  return ALL_AREAS;
+}
 
 export const USERS: MockUser[] = [
   {
@@ -11,7 +74,8 @@ export const USERS: MockUser[] = [
     name: 'Maya Chen',
     shortName: 'Maya',
     initials: 'MC',
-    area: 'Alberta Arts',
+    city: 'Baguio',
+    area: 'Trancoville',
     replyTime: 'Usually replies within a day',
     bio: 'Slowly clearing out the spare room. Porch pickups welcome.',
     tone: 'marker',
@@ -21,7 +85,8 @@ export const USERS: MockUser[] = [
     name: 'Jonah Reyes',
     shortName: 'Jonah',
     initials: 'JR',
-    area: 'Montavilla',
+    city: 'Baguio',
+    area: 'Session Road',
     replyTime: 'Usually replies in the evening',
     bio: 'Trying to keep fewer things and fix more of what I keep.',
     tone: 'coral',
@@ -31,7 +96,8 @@ export const USERS: MockUser[] = [
     name: 'Priya Shah',
     shortName: 'Priya',
     initials: 'PS',
-    area: 'Sellwood',
+    city: 'Baguio',
+    area: 'Mines View',
     replyTime: 'Usually replies within a few hours',
     bio: 'Downsizing after a move. Everything needs to go by the weekend.',
     tone: 'ink',
@@ -56,16 +122,25 @@ export const SEED_LISTINGS: SeedListing[] = [
       "Three-seater in emerald green with solid wooden legs. It's comfortable, the frame is solid, and the cushions still have plenty of life. There's one small mark on the back that you'd never see against a wall. We're rearranging the living room and simply don't have space for it. Free to anyone who can collect this evening — bring a friend and a van.",
     category: 'furniture',
     condition: 'Good, one small mark on the back',
+    tags: ['Furniture', 'Living room', 'Free'],
     dealType: 'free',
-    area: 'Sellwood',
+    area: 'Mines View',
     city: CITY_NAME,
     pickupNote:
-      'Porch pickup in Sellwood. I can help you load it if you bring someone with you.',
+      'Porch pickup in Mines View. I can help you load it if you bring someone with you.',
     giverId: 'priya',
     photos: [
       {
         src: '/photos/sofa.jpg',
         alt: 'An emerald green three-seater sofa with wooden legs against a pale wall.',
+      },
+      {
+        src: '/photos/sofa-2.jpg',
+        alt: 'A closer view of the emerald sofa cushions and armrest.',
+      },
+      {
+        src: '/photos/sofa-3.jpg',
+        alt: 'The emerald sofa seen from a slightly higher angle.',
       },
     ],
     createdAtMin: 150,
@@ -76,14 +151,15 @@ export const SEED_LISTINGS: SeedListing[] = [
     id: 'noise-cancelling-headphones',
     title: 'Noise-cancelling over-ear headphones',
     description:
-      'Over-ear noise-cancelling headphones in black. I bought them for commuting and then started working from home, so they have maybe ten hours of use. No scuffs. Comes with the case, charging cable, and original box. Cash or Venmo when you pick them up.',
+      'Over-ear noise-cancelling headphones in black. I bought them for commuting and then started working from home, so they have maybe ten hours of use. No scuffs. Comes with the case, charging cable, and original box. Cash or GCash when you pick them up.',
     category: 'electronics',
     condition: 'Like new, box and cable included',
+    tags: ['Electronics', 'Audio', 'Like new'],
     dealType: 'sale',
-    price: 95,
-    area: 'Montavilla',
+    price: 2800,
+    area: 'Session Road',
     city: CITY_NAME,
-    pickupNote: 'Montavilla, near SE 82nd. Weekday evenings or Saturday morning.',
+    pickupNote: 'Session Road, near Burnham Park. Weekday evenings or Saturday morning.',
     giverId: 'jonah',
     photos: [
       {
@@ -102,16 +178,21 @@ export const SEED_LISTINGS: SeedListing[] = [
       "My first instant camera, finally passing it on. The body is in good shape with a few small scuffs, and it works exactly as it should. Takes i-Type and 600 film. It comes with the original box, a charging cable, and two unopened packs of film I never got around to using. I shot a pack through it last month and the flash and exposure were spot on. It's a fun thing to learn instant photography on; I just shoot digital now.",
     category: 'hobbies',
     condition: 'Good, light scuffs, everything works',
+    tags: ['Electronics', 'Cameras', 'Hobby'],
     dealType: 'sale',
-    price: 65,
-    area: 'Alberta Arts',
+    price: 2500,
+    area: 'Trancoville',
     city: CITY_NAME,
-    pickupNote: 'Porch pickup in Alberta Arts. I can leave it in the cabinet by the door.',
+    pickupNote: 'Porch pickup in Trancoville. I can leave it in the cabinet by the door.',
     giverId: 'maya',
     photos: [
       {
         src: '/photos/polaroid.jpg',
         alt: 'A white and black Polaroid OneStep 2 instant camera resting on a pale table.',
+      },
+      {
+        src: '/photos/polaroid-2.jpg',
+        alt: 'A closer view of the Polaroid camera body and lens.',
       },
     ],
     createdAtMin: 2880,
@@ -125,10 +206,11 @@ export const SEED_LISTINGS: SeedListing[] = [
       "A service for four in a soft blue glaze: four dinner plates, four side plates, and four bowls. Dishwasher and microwave safe. We switched to a smaller set before the holidays and these have been stacked in the cupboard ever since. They're a little too nice to keep unused.",
     category: 'home',
     condition: 'Like new, no chips or scratches',
+    tags: ['Home & kitchen', 'Ceramics', 'Dishware'],
     dealType: 'free',
-    area: 'Sellwood',
+    area: 'Mines View',
     city: CITY_NAME,
-    pickupNote: 'Sellwood, close to the library. Easy to collect from the front porch.',
+    pickupNote: 'Mines View, a short walk from the ridge. Easy to collect from the front porch.',
     giverId: 'priya',
     photos: [
       {
@@ -148,16 +230,21 @@ export const SEED_LISTINGS: SeedListing[] = [
       "A low armchair in mustard yellow. The frame is solid and the cushion is still springy. The fabric has a little wear on the arms, which is why I'm pricing it low. It's been in our spare room for two years and has mostly held laundry, honestly. It deserves a better spot.",
     category: 'furniture',
     condition: 'Good, solid frame, light wear on the arms',
+    tags: ['Furniture', 'Living room', 'Vintage'],
     dealType: 'sale',
-    price: 70,
-    area: 'Montavilla',
+    price: 1200,
+    area: 'Session Road',
     city: CITY_NAME,
-    pickupNote: 'Montavilla. It fits in the back of a hatchback with the seats down.',
+    pickupNote: 'Session Road. It fits in the back of a hatchback with the seats down.',
     giverId: 'jonah',
     photos: [
       {
         src: '/photos/mustard-chair.jpg',
         alt: 'A mustard yellow armchair in a bright room with a framed print on the wall.',
+      },
+      {
+        src: '/photos/mustard-chair-2.jpg',
+        alt: 'A closer view of the mustard reading chair and its cushion.',
       },
     ],
     createdAtMin: 240,
@@ -171,16 +258,21 @@ export const SEED_LISTINGS: SeedListing[] = [
       "Three stoneware canisters with wooden lids: one tall and two shorter ones. The tallest is about 20cm. Airtight enough for coffee, flour, or oats. They don't fit the shelves in our new kitchen, so I'd love to swap them for a healthy houseplant or a small bookshelf.",
     category: 'home',
     condition: 'Very good, no chips or cracks',
+    tags: ['Home & kitchen', 'Storage', 'Kitchen'],
     dealType: 'swap',
     swapFor: 'a healthy houseplant or a small bookshelf',
-    area: 'Alberta Arts',
+    area: 'Trancoville',
     city: CITY_NAME,
-    pickupNote: 'Alberta Arts, just off NE Alberta. Weekday evenings work best.',
+    pickupNote: 'Trancoville, a few minutes from the barangay hall. Weekday evenings work best.',
     giverId: 'maya',
     photos: [
       {
         src: '/photos/canisters.jpg',
         alt: 'Three natural ceramic canisters with wooden lids in different heights.',
+      },
+      {
+        src: '/photos/canisters-2.jpg',
+        alt: 'A second view of the three ceramic kitchen canisters.',
       },
     ],
     createdAtMin: 1380,
@@ -194,11 +286,12 @@ export const SEED_LISTINGS: SeedListing[] = [
       "A starter shelf for someone running a small studio or shop: The Design of Everyday Things, Building a StoryBrand, The Lean Startup, The Corporate Startup, and two more on creative practice. A couple have pencil notes in the margins and one has a folded corner. All readable, none falling apart.",
     category: 'books',
     condition: 'Good, light pencil notes in two books',
+    tags: ['Books & media', 'Design', 'Business'],
     dealType: 'sale',
-    price: 18,
-    area: 'Alberta Arts',
+    price: 500,
+    area: 'Camp John Hay',
     city: CITY_NAME,
-    pickupNote: 'Alberta Arts. Can leave them on the porch for an easy pickup.',
+    pickupNote: 'Camp John Hay. Can leave them at the gatehouse for an easy pickup.',
     giverId: 'maya',
     photos: [
       {
@@ -217,11 +310,12 @@ export const SEED_LISTINGS: SeedListing[] = [
       'A matte white cone pendant lamp on a white cord. We fitted it once, decided it was too low for our ceiling, and took it back down. It has been in its box since. Takes a standard bulb; bulb not included.',
     category: 'home',
     condition: 'Like new, fitted once',
+    tags: ['Home & kitchen', 'Lighting'],
     dealType: 'sale',
-    price: 20,
-    area: 'Sellwood',
+    price: 600,
+    area: 'Aurora Hill',
     city: CITY_NAME,
-    pickupNote: 'Sellwood. Porch pickup any afternoon this week.',
+    pickupNote: 'Aurora Hill. Porch pickup any afternoon this week.',
     giverId: 'priya',
     photos: [
       {
@@ -237,14 +331,15 @@ export const SEED_LISTINGS: SeedListing[] = [
     id: 'steel-road-bike',
     title: 'Vintage steel road bike, 56cm',
     description:
-      "Built up from an old steel frame two winters ago. Rides well around town and holds its speed on longer weekend rides. I've switched to a cargo bike and this has been hanging in the hallway since. New tyres and brake pads last month. The frame is 56cm; I'm 5'10\" and it fits me well. Cash on collection from Montavilla.",
+      "Built up from an old steel frame two winters ago. Rides well around town and holds its speed on longer weekend rides. I've switched to a cargo bike and this has been hanging in the hallway since. New tyres and brake pads last month. The frame is 56cm; I'm 5'10\" and it fits me well. Cash on collection from Session Road.",
     category: 'outdoors',
     condition: 'Good, recently tuned, new tyres',
+    tags: ['Outdoors', 'Bicycle', 'Sports'],
     dealType: 'sale',
-    price: 220,
-    area: 'Montavilla',
+    price: 6500,
+    area: 'Session Road',
     city: CITY_NAME,
-    pickupNote: 'Montavilla. Meet at the corner of SE 79th and Stark, or collect from the porch.',
+    pickupNote: 'Session Road. Meet by the post office, or collect from the porch.',
     giverId: 'jonah',
     photos: [
       {
@@ -263,11 +358,12 @@ export const SEED_LISTINGS: SeedListing[] = [
       "One black moulded shell chair with wooden legs. It's sturdy and comfortable for a dining table or a desk. There's a tiny scuff near the base that doesn't show when it's pushed in. Open to a small bookshelf or a few good paperbacks in return.",
     category: 'furniture',
     condition: 'Very good, one tiny scuff on the base',
+    tags: ['Furniture', 'Vintage', 'Living room'],
     dealType: 'swap',
     swapFor: 'a small bookshelf or a few good paperbacks',
-    area: 'Sellwood',
+    area: 'Aurora Hill',
     city: CITY_NAME,
-    pickupNote: 'Sellwood, near Sellwood Park. Can help carry it to your car.',
+    pickupNote: 'Aurora Hill, near the covered court. Can help carry it to your car.',
     giverId: 'priya',
     photos: [
       {
@@ -286,15 +382,20 @@ export const SEED_LISTINGS: SeedListing[] = [
       'A simple white wooden stool, 45cm tall. Sturdy enough to stand on and light enough to move around the kitchen. The paint is chipped in a couple of places, which I think gives it character. Free to a good home; it owes us nothing.',
     category: 'furniture',
     condition: 'Good, paint chipped in a couple of places',
+    tags: ['Furniture', 'Handmade', 'Free'],
     dealType: 'free',
-    area: 'Alberta Arts',
+    area: 'Trancoville',
     city: CITY_NAME,
-    pickupNote: 'Alberta Arts. I can leave it on the front porch any day this week.',
+    pickupNote: 'Trancoville. I can leave it on the front porch any day this week.',
     giverId: 'maya',
     photos: [
       {
         src: '/photos/stool.jpg',
         alt: 'A tall white painted wooden stool against a pale blue wall.',
+      },
+      {
+        src: '/photos/stool-2.jpg',
+        alt: 'A second angle of the painted wooden stool.',
       },
     ],
     createdAtMin: 180,
@@ -308,10 +409,11 @@ export const SEED_LISTINGS: SeedListing[] = [
       "Six jumpers and cardigans in cream, oatmeal, brown, and grey. Mostly lambswool and merino, all size M or a relaxed L. Everything has been washed. I've shrunk my wardrobe and these deserve to be worn properly. Take the whole bundle or pick a couple.",
     category: 'clothing',
     condition: 'Good, gently worn, all washed',
+    tags: ['Clothing', 'Winter', 'Bundle'],
     dealType: 'free',
-    area: 'Montavilla',
+    area: 'Scout Barrio',
     city: CITY_NAME,
-    pickupNote: 'Montavilla. Porch pickup on SE Taylor Street, near the food carts.',
+    pickupNote: 'Scout Barrio. Porch pickup near the main road, easy to find.',
     giverId: 'jonah',
     photos: [
       {
@@ -330,11 +432,12 @@ export const SEED_LISTINGS: SeedListing[] = [
       'Round silver smartwatch with a pale silicone strap and a spare strap in the box. Battery still lasts about a day. There is a small scratch on the bezel, shown in the photo. Resetting to factory settings before handoff.',
     category: 'electronics',
     condition: 'Good, small scratch on the bezel',
+    tags: ['Electronics', 'Wearables'],
     dealType: 'sale',
-    price: 60,
-    area: 'Sellwood',
+    price: 3200,
+    area: 'Mines View',
     city: CITY_NAME,
-    pickupNote: 'Sellwood. Porch pickup or meet near the library.',
+    pickupNote: 'Mines View. Porch pickup or meet near the viewpoint.',
     giverId: 'priya',
     photos: [
       {
@@ -354,10 +457,11 @@ export const SEED_LISTINGS: SeedListing[] = [
       'A slim grey metal lamp with an adjustable neck. The switch is a little stiff but it works. Bulb included.',
     category: 'home',
     condition: 'Good, switch is a little stiff',
+    tags: ['Home & kitchen', 'Lighting', 'Repairable'],
     dealType: 'free',
-    area: 'Alberta Arts',
+    area: 'Upper General Luna',
     city: CITY_NAME,
-    pickupNote: 'Alberta Arts. Porch pickup.',
+    pickupNote: 'Upper General Luna. Porch pickup.',
     giverId: 'maya',
     photos: [
       {

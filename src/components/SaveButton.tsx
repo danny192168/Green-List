@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Heart } from "lucide-react";
 import { useGreenList } from "@/lib/store";
 
@@ -9,9 +11,26 @@ interface SaveButtonProps {
   className?: string;
 }
 
+/** Round heart button that sits on the listing photo. Signed-out visitors are sent to sign in. */
 export function SaveButton({ listingId, title, className = "" }: SaveButtonProps) {
-  const { isSaved, toggleSaved } = useGreenList();
-  const saved = isSaved(listingId);
+  const pathname = usePathname();
+  const { isSaved, toggleSaved, signedIn } = useGreenList();
+  const saved = signedIn && isSaved(listingId);
+
+  const base = `inline-flex size-11 shrink-0 items-center justify-center rounded-full border shadow-[0_1px_3px_rgba(16,35,26,0.2)] backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine sm:size-10 ${className}`;
+
+  if (!signedIn) {
+    return (
+      <Link
+        href={`/sign-in?next=${encodeURIComponent(pathname)}`}
+        aria-label={`Sign in to save ${title}`}
+        title="Sign in to save"
+        className={`${base} border-line bg-white/95 text-ink hover:border-pine hover:text-pine`}
+      >
+        <Heart className="size-[18px]" strokeWidth={2.2} aria-hidden />
+      </Link>
+    );
+  }
 
   return (
     <button
@@ -20,13 +39,15 @@ export function SaveButton({ listingId, title, className = "" }: SaveButtonProps
       aria-label={saved ? `Remove ${title} from saved` : `Save ${title} for later`}
       title={saved ? "Saved" : "Save for later"}
       onClick={() => toggleSaved(listingId)}
-      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-[8px] border-[1.5px] border-ink shadow-[1.5px_1.5px_0_0_var(--gl-ink)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:size-9 ${
-        saved ? "bg-marker text-ink" : "bg-paper-soft text-ink hover:bg-marker"
-      } ${className}`}
+      className={`${base} ${
+        saved
+          ? "border-lime bg-lime text-ink hover:bg-lime-bright"
+          : "border-line bg-white/95 text-ink hover:border-pine hover:text-pine"
+      }`}
     >
       <Heart
-        className="size-4"
-        strokeWidth={2.4}
+        className="size-[18px]"
+        strokeWidth={2.3}
         fill={saved ? "currentColor" : "none"}
         aria-hidden
       />

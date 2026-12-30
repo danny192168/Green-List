@@ -6,6 +6,7 @@ import "./globals.css";
 import "../astryx-themes";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Theme } from "@astryxdesign/core/theme";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GreenListProvider } from "@/lib/store";
@@ -13,15 +14,15 @@ import { defaultThemeSlug, themes, themeModes } from "../astryx-themes";
 
 export const metadata: Metadata = {
   title: {
-    default: "GreenList — good stuff, going spare",
+    default: "GreenList — give it away, sell it cheap, or swap it",
     template: "%s · GreenList",
   },
   description:
-    "A local board for the stuff you're done with. Give it away, sell it, or swap it with someone nearby.",
+    "A neighborhood board for the stuff you're done with. Give it away, sell it cheap, or swap it with someone nearby in Baguio.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#EFF0E7",
+  themeColor: "#0E4B36",
   viewportFit: "cover",
 };
 
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               {children}
             </AppShell>
             <SiteFooter />
+            <MobileTabBar />
           </GreenListProvider>
         </Theme>
       </body>

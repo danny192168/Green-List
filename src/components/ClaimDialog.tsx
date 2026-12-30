@@ -6,6 +6,7 @@ import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { BadgeDollarSign, HandHeart, Info, Send } from 'lucide-react';
+import { formatPeso } from '@/lib/display';
 import { useGreenList } from '@/lib/store';
 import { getTiming, relativeEndPhrase } from '@/lib/time';
 import type { ClaimKind, Listing, MockUser } from '@/lib/types';
@@ -79,7 +80,7 @@ export function ClaimDialog({ listing, giver, isOpen, onOpenChange }: ClaimDialo
   const swapValid = swapOffer.trim().length >= 2;
   const messageValid = kind !== 'claim' || message.trim().length >= 2;
 
-  const amountError = attempted && !amountValid ? 'Enter an amount above $0.' : null;
+  const amountError = attempted && !amountValid ? 'Enter an amount above ₱0.' : null;
   const swapError = attempted && !swapValid ? 'Tell them what you would swap.' : null;
   const messageError =
     attempted && !messageValid ? 'Add a short note so they know who is asking.' : null;
@@ -142,12 +143,13 @@ export function ClaimDialog({ listing, giver, isOpen, onOpenChange }: ClaimDialo
             value={amount}
             onChange={setAmount}
             isRequired
-            startIcon="$"
+            size="lg"
+            startIcon="₱"
             inputMode="decimal"
             autoComplete="off"
             description={
               listing.price != null
-                ? `${giver.shortName} is asking $${listing.price}.`
+                ? `${giver.shortName} is asking ${formatPeso(listing.price ?? 0)}.`
                 : undefined
             }
             status={amountError ? { type: 'error', message: amountError } : undefined}
@@ -160,6 +162,7 @@ export function ClaimDialog({ listing, giver, isOpen, onOpenChange }: ClaimDialo
             value={swapOffer}
             onChange={setSwapOffer}
             isRequired
+            size="lg"
             rows={2}
             maxLength={140}
             placeholder="A healthy monstera in a ceramic pot…"
@@ -178,6 +181,7 @@ export function ClaimDialog({ listing, giver, isOpen, onOpenChange }: ClaimDialo
           onChange={setMessage}
           isRequired={kind === 'claim'}
           isOptional={kind !== 'claim'}
+          size="lg"
           rows={3}
           maxLength={400}
           placeholder={copy.notePlaceholder}
@@ -185,14 +189,14 @@ export function ClaimDialog({ listing, giver, isOpen, onOpenChange }: ClaimDialo
           status={messageError ? { type: 'error', message: messageError } : undefined}
         />
 
-        <div className="flex flex-col gap-2.5 rounded-[10px] border border-dashed border-ink/40 bg-paper px-3.5 py-3 text-[13px] leading-relaxed text-ink-soft">
+        <div className="flex flex-col gap-2.5 rounded-[10px] bg-pine-soft px-3.5 py-3 text-[13px] leading-relaxed text-ink">
           <p className="flex gap-2.5">
-            <Info className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
+            <Info className="mt-0.5 size-4 shrink-0 text-pine" aria-hidden />
             <span>{nextStep}</span>
           </p>
           {timingNote ? (
             <p className="flex gap-2.5">
-              <Info className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
+              <Info className="mt-0.5 size-4 shrink-0 text-pine" aria-hidden />
               <span>{timingNote}</span>
             </p>
           ) : null}

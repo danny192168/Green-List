@@ -120,6 +120,8 @@ export function isEndingSoon(kind: TimingKind): boolean {
 }
 
 export function isPubliclyListed(listing: Listing, now: number): boolean {
+  // Pending listings stay visible with a "Pending" label, and their clock is paused.
+  if (listing.status === 'pending') return true;
   const timing = getTiming(listing, now);
   return timing.kind !== 'expired' && timing.kind !== 'closed';
 }
@@ -199,6 +201,26 @@ export function deadlineFlag(timing: Timing): string | null {
       return `Extra day added · ends in ${left}`;
     case 'graceLastCall':
       return `Last call · extra day, ${left} left`;
+    default:
+      return null;
+  }
+}
+
+/** Short version of the card pill so it fits narrow 2-column phone cards. */
+export function deadlineShortFlag(timing: Timing): string | null {
+  if (timing.msLeft == null || !isEndingSoon(timing.kind)) return null;
+  const safe = Math.max(1, timing.msLeft);
+  const left =
+    safe >= HOUR ? `${Math.max(1, Math.floor(safe / HOUR))}h` : `${Math.max(1, Math.ceil(safe / MINUTE))}m`;
+  switch (timing.kind) {
+    case 'lastCall':
+      return `Last call · ${left} left`;
+    case 'endingSoon':
+      return `${left} left`;
+    case 'grace':
+      return `Extra day · ${left} left`;
+    case 'graceLastCall':
+      return `Last call · ${left} left`;
     default:
       return null;
   }

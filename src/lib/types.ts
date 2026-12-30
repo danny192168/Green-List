@@ -1,6 +1,6 @@
 export type DealType = 'free' | 'sale' | 'swap';
 
-export type ListingStatus = 'active' | 'reserved' | 'expired' | 'ended' | 'rehomed';
+export type ListingStatus = 'active' | 'pending' | 'reserved' | 'given' | 'expired' | 'ended' | 'rehomed';
 
 export type CategoryId =
   | 'furniture'
@@ -21,6 +21,7 @@ export interface MockUser {
   name: string;
   shortName: string;
   initials: string;
+  city: string;
   area: string;
   replyTime: string;
   bio: string;
@@ -33,6 +34,8 @@ export interface SeedListing {
   description: string;
   category: CategoryId;
   condition: string;
+  /** Free-form tags picked when posting, e.g. Furniture, Repairable, Vintage. */
+  tags?: string[];
   dealType: DealType;
   price?: number;
   swapFor?: string;
@@ -68,6 +71,23 @@ export interface Claim {
   amount?: number;
   swapOffer?: string;
   message: string;
+  createdAt: number;
+}
+
+/** A conversation is one listing plus the neighbour who asked about it. */
+export interface Thread {
+  id: string;
+  listingId: string;
+  askerId: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Message {
+  id: string;
+  threadId: string;
+  senderId: string;
+  body: string;
   createdAt: number;
 }
 

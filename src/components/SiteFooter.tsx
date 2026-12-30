@@ -1,48 +1,75 @@
-'use client';
+"use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { RotateCcw } from "lucide-react";
+import { Wordmark } from "@/components/Wordmark";
 import { useGreenList } from "@/lib/store";
 
+const AUTH_ROUTES = ["/sign-in", "/sign-up"];
+
+const LINKS = [
+  { href: "/browse", label: "Browse" },
+  { href: "/browse?sort=ending", label: "Ending soon" },
+  { href: "/saved", label: "Saved" },
+];
+
 export function SiteFooter() {
-  const { resetDemo } = useGreenList();
+  const pathname = usePathname();
+  const { resetDemo, signedIn } = useGreenList();
+
+  // Auth pages and an open chat thread are focused screens with no footer.
+  if (AUTH_ROUTES.some((route) => pathname.startsWith(route))) return null;
+  if (pathname.startsWith("/inbox/")) return null;
 
   return (
-    <footer className="gl-paper border-t-[1.5px] border-ink">
-      <div className="mx-auto grid max-w-[1360px] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.2fr_1fr_auto] lg:items-end lg:gap-12 lg:px-8 lg:py-12">
-        <div className="flex flex-col items-start gap-4">
+    <footer className="border-t border-line bg-white pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
+      <div className="mx-auto flex max-w-[1360px] flex-col gap-5 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-8 lg:py-7">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
           <Link
             href="/"
-            className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            aria-label="GreenList home"
+            className="inline-flex min-h-11 shrink-0 items-center self-start rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pine"
           >
-            <span className="gl-wordmark text-2xl">GreenList</span>
+            <Wordmark />
           </Link>
-          <p className="max-w-sm text-sm leading-relaxed text-ink-soft">
-            A local board for the stuff you&apos;re done with. Give it away, sell it, or
-            swap it with someone nearby.
+          <p className="max-w-xs text-[13px] leading-snug text-ink-soft">
+            A local board for the stuff you&apos;re done with. Front-end mockup — sample listings
+            and photos from Unsplash. No real payments or handoffs. Baguio, Benguet · 2026
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 text-sm leading-relaxed text-ink-soft">
-          <p>
-            <span className="font-bold text-ink">Front-end mockup.</span> Listings, people,
-            and conversations are sample data for now.
-          </p>
-          <p>Sample photos from Unsplash. No real payments, addresses, or handoffs.</p>
-        </div>
-
-        <div className="flex flex-col items-start gap-2 lg:items-end">
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+          <nav aria-label="Footer" className="flex flex-wrap items-center">
+            {[
+              ...LINKS,
+              ...(signedIn
+                ? [
+                    { href: "/my-listings", label: "My listings" },
+                    { href: "/inbox", label: "Inbox" },
+                  ]
+                : [
+                    { href: "/sign-in", label: "Sign in" },
+                    { href: "/sign-up", label: "Join" },
+                  ]),
+            ].map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="inline-flex min-h-11 items-center rounded-md px-2.5 font-heading text-[13.5px] font-bold text-pine transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine lg:min-h-9"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
           <button
             type="button"
             onClick={resetDemo}
-            className="inline-flex items-center gap-2 rounded-md border-b border-rule-strong pb-0.5 font-heading text-sm font-bold text-ink transition-colors hover:border-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 font-heading text-[12.5px] font-bold text-pine transition-colors hover:border-pine hover:bg-pine-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine lg:min-h-9"
           >
             <RotateCcw className="size-3.5" aria-hidden />
-            Reset demo data
+            Reset demo
           </button>
-          <p className="font-heading text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-            Portland, OR · 2026
-          </p>
         </div>
       </div>
     </footer>

@@ -8,23 +8,28 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 /*
- * Tailwind bridge for GreenList's local theme tokens.
- * Utilities like bg-paper, text-ink, or border-rule resolve to the tokens
- * defined in src/themes/greenlist/greenlistTheme.ts.
+ * Tailwind bridge for GreenList's local theme tokens (Market Green).
+ * Utilities like bg-paper, text-ink, bg-pine, or border-line resolve to the
+ * tokens defined in src/themes/greenlist/greenlistTheme.ts.
  */
 @theme inline {
   --color-paper: var(--gl-paper);
-  --color-paper-soft: var(--gl-paper-soft);
-  --color-paper-deep: var(--gl-paper-deep);
+  --color-card: var(--gl-card);
   --color-ink: var(--gl-ink);
   --color-ink-soft: var(--gl-ink-soft);
-  --color-rule: var(--gl-rule);
-  --color-rule-strong: var(--gl-rule-strong);
-  --color-marker: var(--gl-marker);
-  --color-marker-bright: var(--gl-marker-bright);
+  --color-line: var(--gl-line);
+  --color-line-strong: var(--gl-line-strong);
+  --color-pine: var(--gl-pine);
+  --color-pine-deep: var(--gl-pine-deep);
+  --color-pine-soft: var(--gl-pine-soft);
+  --color-lime: var(--gl-lime);
+  --color-lime-bright: var(--gl-lime-bright);
   --color-coral: var(--gl-coral);
   --color-coral-soft: var(--gl-coral-soft);
   --color-coral-ink: var(--gl-coral-ink);
+  --shadow-card: var(--gl-shadow-card);
+  --shadow-card-hover: var(--gl-shadow-card-hover);
+  --shadow-panel: var(--gl-shadow-panel);
 }
 
 @layer base {
@@ -36,12 +41,8 @@
   }
 
   ::selection {
-    background-color: var(--gl-marker);
+    background-color: var(--gl-lime);
     color: var(--gl-ink);
-  }
-
-  :focus-visible {
-    outline-color: var(--color-text-accent);
   }
 
   h1,
@@ -57,123 +58,54 @@
 }
 
 @layer components {
-  /* Cool newsprint with a faint ledger-dot grid. */
-  .gl-paper {
-    background-color: var(--gl-paper);
-    background-image: radial-gradient(
-      color-mix(in srgb, var(--gl-ink) 8%, transparent) 0.7px,
-      transparent 0.8px
-    );
-    background-size: 8px 8px;
-    background-position: -2px -2px;
-  }
-
+  /* Big, tight display type for landing and page headings. */
   .gl-display {
     font-family: var(--font-family-heading);
     font-weight: 900;
     letter-spacing: -0.04em;
-    line-height: 0.94;
+    line-height: 1.02;
   }
 
-  /* Marker swipes. Each line box gets its own slightly uneven swipe. */
-  .gl-marker {
-    background-image: linear-gradient(
-      102deg,
-      transparent 0.6%,
-      var(--gl-marker) 1.8%,
-      var(--gl-marker) 98.2%,
-      transparent 99.4%
-    );
-    border-radius: 0.14em 0.28em 0.18em 0.3em;
+  /* Lime swipe behind a few words. Ink on lime, never white. */
+  .gl-mark {
+    background-color: var(--gl-lime);
+    border-radius: 0.22em;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-    margin-inline: -0.08em;
-    padding-inline: 0.16em 0.2em;
     color: var(--gl-ink);
+    padding: 0 0.14em;
   }
 
-  .gl-marker-coral {
-    background-image: linear-gradient(
-      102deg,
-      transparent 0.6%,
-      var(--gl-coral) 1.8%,
-      var(--gl-coral) 98.2%,
-      transparent 99.4%
-    );
-    border-radius: 0.14em 0.28em 0.18em 0.3em;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-    margin-inline: -0.08em;
-    padding-inline: 0.16em 0.2em;
-    color: var(--gl-ink);
-  }
-
-  .gl-underline {
-    background-image: linear-gradient(
-      transparent 62%,
-      var(--gl-marker) 62%,
-      var(--gl-marker) 94%,
-      transparent 94%
-    );
-    background-repeat: no-repeat;
-  }
-
-  .gl-wordmark {
-    background-image: linear-gradient(
-      100deg,
-      transparent 0%,
-      var(--gl-marker) 2.5%,
-      var(--gl-marker) 97.5%,
-      transparent 100%
-    );
-    border-radius: 0.16em 0.3em 0.2em 0.34em;
-    color: var(--gl-ink);
-    display: inline-block;
-    font-family: var(--font-family-heading);
-    font-weight: 900;
-    letter-spacing: -0.055em;
-    line-height: 1;
-    padding: 0.14em 0.34em 0.23em 0.3em;
-    transform: rotate(-1.4deg);
-    transition: transform 160ms ease;
-  }
-
-  .gl-wordmark:hover {
-    transform: rotate(0.4deg) scale(1.015);
-  }
-
+  /* Listing card: white surface, hairline, soft lift. */
   .gl-card {
-    background-color: var(--color-background-card);
-    border: 1.5px solid var(--gl-ink);
-    border-radius: 12px;
-    box-shadow: var(--gl-card-shadow);
+    background-color: var(--gl-card);
+    border: 1px solid var(--gl-line);
+    border-radius: 10px;
+    box-shadow: var(--gl-shadow-card);
     transition:
-      transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 180ms ease;
   }
 
   .gl-card:hover {
-    box-shadow: 4px 4px 0 0 var(--gl-ink);
-    transform: translate(-2px, -2px);
+    border-color: var(--gl-line-strong);
+    box-shadow: var(--gl-shadow-card-hover);
+    transform: translateY(-2px);
   }
 
-  .gl-sheet {
-    background-color: var(--color-background-card);
-    border: 1.5px solid var(--gl-ink);
-    border-radius: 14px;
-    box-shadow: var(--gl-sheet-shadow);
+  /* Larger static panel: summary sheet, filter bar, empty states. */
+  .gl-panel {
+    background-color: var(--gl-card);
+    border: 1px solid var(--gl-line);
+    border-radius: 12px;
+    box-shadow: var(--gl-shadow-panel);
   }
 
-  .gl-tag {
-    align-items: center;
-    border: 1.5px solid var(--gl-ink);
-    border-radius: 6px;
-    display: inline-flex;
-    font-family: var(--font-family-heading);
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    line-height: 1;
-    white-space: nowrap;
+  /* Small flat surface on pine-soft or paper. */
+  .gl-soft {
+    background-color: var(--gl-pine-soft);
+    border-radius: 10px;
   }
 
   .gl-hide-scrollbar {
@@ -184,14 +116,36 @@
     display: none;
   }
 
-  .gl-rule-dashed {
+  /* Soft fade at the edge of horizontal scrollers. */
+  .gl-scroll-fade {
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  /* Small shimmer for placeholder boxes while a page or view loads. */
+  .gl-skeleton {
+    background-color: #e3eae3 !important;
     background-image: linear-gradient(
-      90deg,
-      var(--gl-rule-strong) 0 6px,
-      transparent 6px 12px
-    );
-    background-repeat: repeat-x;
-    background-size: 12px 1.5px;
+      100deg,
+      rgba(227, 234, 227, 0) 20%,
+      rgba(255, 255, 255, 0.72) 42%,
+      rgba(227, 234, 227, 0) 64%
+    ) !important;
+    background-size: 220% 100% !important;
+    background-repeat: no-repeat !important;
+    animation: gl-shimmer 1.35s ease-in-out infinite !important;
+  }
+
+  .gl-skeleton-card {
+    overflow: hidden;
+  }
+}
+
+@keyframes gl-shimmer {
+  0% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -90% 0;
   }
 }
 
@@ -200,13 +154,33 @@
     scroll-behavior: auto;
   }
 
-  .gl-card,
-  .gl-wordmark {
+  .gl-card {
     transition: none;
   }
 
   .gl-card:hover {
-    box-shadow: var(--gl-card-shadow);
+    box-shadow: var(--gl-shadow-card);
     transform: none;
+  }
+
+  .gl-skeleton {
+    animation: none !important;
+    background-image: none !important;
+  }
+}
+
+/* Phones and touch tablets: keep Astryx buttons and fields at a comfortable 44px target. */
+@media (max-width: 1023px) {
+  .astryx-button {
+    min-height: 44px;
+  }
+
+  .astryx-text-input {
+    min-height: 44px;
+    padding-block: 0;
+  }
+
+  .astryx-text-input input {
+    height: 44px;
   }
 }

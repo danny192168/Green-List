@@ -1,8 +1,8 @@
 # GreenList
 
-A neighborhood board for good stuff going spare. Give it away, sell it cheap, or swap it with someone nearby — and add a deadline if you need it gone by Friday.
+A neighborhood board for good stuff going spare in and around Baguio. Give it away, sell it cheap, or swap it with someone nearby — and add a deadline if you need it gone by Friday.
 
-This repo currently holds the **first front-end slice** (browse, ending-soon shelf, listing detail, saved list, claim/offer/swap dialogs) running on local mock data. No backend, accounts, or credentials yet.
+This repo holds a **clickable front-end mockup** of GreenList running on local mock data: landing, searchable board with desktop filters and a mobile filter sheet, Google/Facebook/email sign-in and sign-up, listing detail, giver pending/given controls, My listings, saved list, and a working 1:1 Inbox. No backend, real accounts, or payments yet.
 
 ## Run it
 
@@ -11,49 +11,71 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). The first load signs you in as the demo user Maya so you land in a working state.
 
-Other scripts: `npm run build`, `npm run lint`, `npx tsc --noEmit`.
+Other scripts: `npm run build`, `npm run lint`, `npx tsc --noEmit`, `npx astryx doctor --built .next`.
 
 ## What's in this slice
 
-- **Browse (`/`)**: masthead, ending-soon shelf, search, sort (ending soon / newest / lowest price), category chips, listing grid, empty state.
-- **Listing detail (`/listing/[id]`)**: photo gallery, shelf-tag deal label, deadline banner (ending soon, last call, extra grace day), full listing details, giver info, and an action area that changes with state — active, request/offer/swap sent, reserved for you, reserved for someone else, your own listing, expired.
-- **Ask / offer / swap dialog**: validation, live note counter, timing-aware explanations; claims persist in `localStorage`.
-- **Saved (`/saved`)**: shortlist of hearted listings.
-- **Demo controls**: switch between three demo users (Maya, Jonah, Priya) or reset the demo data from the header.
-- **Timing rules**: deadlines within 24 hours surface as ending soon / last call; pending interest after a deadline triggers one extra day (grace); expired listings leave the board and the giver sees “No one claimed this one.” Accepting a claim, the inbox, My listings, and posting come next.
+- **Landing (`/`)**: pine hero with a working search form, a prominent **Browse all listings** button, and popular searches, category tiles with a **Browse everything** button, ending-soon shelf, the 8 freshest listings, how it works, places around Baguio, and a closing CTA band.
+- **Browse (`/browse`)**: URL-driven board — `q`, `category`, `deal` (`free` | `sale` | `swap`), `sort` (`ending` default, `newest`, `price`), `city`, and `area`. On desktop a sticky sidebar holds categories with icons, deal type, city, area, sort, and Clear filters beside a 3-column grid (4 at `xl`). On mobile you get a full-width search, a horizontal category strip, and a **Filters** bottom sheet with Clear all / Show N listings. 2-column grid on phones (cards are compact: 4:3 photo, overlaid deadline pill, DealTag, 2-line title, one meta line), empty state with a way back.
+- **Sign in / Join (`/sign-in`, `/sign-up`)**: Google and Facebook buttons first, then email. Each social button opens an honest demo-account picker ("Continue as Maya / Jonah / Priya") and returns you to a safe `next` path. Sign-up asks only for name, email, city (Baguio, La Trinidad, Itogon, Tuba), and password; area/barangay is collected later when posting. A compact demo-account link replaces the old demo stack, and submitting shows a plain "Accounts aren't connected yet" note. Signed-out visitors can browse and open listings; saving, posting, and asking route through sign-in and come back.
+- **Listing detail (`/listing/[id]`)**: multi-photo gallery with thumbnails and "Photo N of M", deal pill in pesos, optional tag chips, deadline banner (ending soon, last call, extra grace day), full listing details, giver info, a quiet **Message {giver}** button that opens a chat, and an action panel that changes with state — active, request/offer/swap sent (with **Open chat**), pending, reserved, your own listing, given, expired, or signed out. **Back to results** returns to the last Browse URL with its filters. On phones a sticky bottom action bar replaces the tab bar.
+- **Post an item (`/post`)**: a four-step wizard. **Photos** takes up to 7 images via file picker or drag/drop (compressed in the browser), with sample photos for quick testing, a Thumbnail badge on the first photo, **Make cover** on any other, and a remove button. **Details** covers title, description, category, standardized condition (New, Like new, Good, Fair, Needs repair), deal type (Free / For sale ₱ / Swap), price or swap-for, and up to 5 optional tags (Furniture, Electronics, Repairable, Vintage, Kids, Moving, and more). **Pickup** takes city, free-text area/barangay with suggestions, pickup note, and an optional deadline (none, 1 day, 3 days, 1 week, or custom). **Review** previews the listing, then publishing saves it to `localStorage` and opens its detail page. Posted items work everywhere seed listings do — Browse, Saved, My listings, detail management, and Inbox.
+- **Pending / given (giver controls)**: on your own listing use **Manage listing** to mark it pending, available, given, or put it back on the board. Pending keeps it public with a pine **Pending** pill and pauses the deadline clock; asking is disabled with "Pending pickup". Given takes it off the public board and shows a giver note with **Put back on the board**.
+- **My listings (`/my-listings`)**: your listings grouped On the board / Pending / Off the board, with request links (asker, claim summary, unread dot), status actions, and a plain empty state per group.
+- **Inbox (`/inbox`, `/inbox/[threadId]`)**: one 1:1 thread per listing and neighbor. Master-detail on desktop, list → thread on phones. The thread shows the listing strip (links back to the listing), the opening claim card, message bubbles, a composer with Enter to send, and a helper line about arranging pickup and paying in person. Opening a thread marks it read; unread counts show on the header icon, the mobile Account sheet, and the tab bar.
+- **Ask / offer / swap dialog**: validation, live note counter, ping-peso offer field for sales, timing-aware explanations. Sending a claim creates its thread and the sent note links straight into the chat.
+- **Saved (`/saved`)**: hearted listings, with a sign-in gate when signed out and a note when saved items have come off the board.
+- **Demo controls**: switch between three demo users (Maya, Jonah, Priya), reset demo data, or sign out — from the avatar menu in the header, from the Account sheet on mobile, or from the window/account links.
+- **Icon-first nav**: wordmark, search (`md+`), then Browse (compass, current-page state), Saved (heart + count), My listings, Inbox (message icon + unread count), avatar menu, and a lime **Post** button at `lg+`. The old Baguio pill is gone from the header; city lives in Browse filters and listing metadata. Phones get the compact header plus the 5-tab bar (Home, Browse, raised Post, Saved, Account).
+- **Timing rules**: deadlines within 24 hours surface as ending soon / last call; pending interest after a deadline triggers one extra day (grace); expired listings leave the board and the giver sees "No one claimed this one."
+- **Skeletons**: every view and route has a matching animated `.gl-skeleton` shimmer state while data or code loads (static under reduced motion). Test under throttling in DevTools or with the production server: Slow 4G + disable cache on a fresh load shows the Browse sidebar/card grid, detail gallery/summary, and form skeletons before content hydrates.
+- **Next slice**: accepting and declining claims, real auth/posting backend, notifications, and the account page.
 
-## Timing states to try
+## Try it
 
-Use the **Demo as** switcher in the header (Maya is default):
+Use the **avatar menu** in the header (or the Account sheet on mobile) to switch between the demo users. Maya is the default.
+
+**Message flows**
+
+- Maya starts with **Inbox · 1 unread**: Jonah asked about Maya's *Painted wooden stool* (`/inbox/painted-stool__jonah`). Open it and the badge clears.
+- Maya already has a thread with Priya about *Blue stoneware plates & bowls* (`/inbox/blue-stoneware__maya`) with Priya's reply waiting.
+- On any listing that isn't yours, tap **Ask for it** (or **Make an offer** / **Offer a swap**) → after sending, **Open chat with {giver}** → send a message → switch to that neighbor → see the unread count and reply.
+- **Message {giver}** on the detail panel opens a thread without a claim first.
+
+**Timing and status states**
 
 | Listing | What it shows |
 | --- | --- |
-| Emerald velvet sofa | Free, ending in ~5 hours (ending-soon banner, coral clock strip) |
+| Emerald velvet sofa | Free, ending in ~4 hours (ending-soon banner, coral deadline pill); try asking for it as Maya |
 | Noise-cancelling over-ear headphones | For sale, last call (under an hour) |
 | Mustard reading chair | For sale, ending soon |
-| Blue stoneware plates & bowls | In its grace day after a deadline; as Maya you see a seeded request already sent; switch to Priya to see the giver's “extra day” banner |
-| Ceramic kitchen canisters | Swap; try “Offer a swap” as Maya or Jonah |
+| Blue stoneware plates & bowls | In its grace day after a deadline; seeded thread with Priya |
+| Ceramic kitchen canisters | Swap; try "Offer a swap" as Maya or Jonah |
 | Round smartwatch | Reserved for Maya — compare Maya, Priya (giver), and Jonah |
-| Grey metal lamp | Expired, no claim — as Maya (giver) see “No one claimed this one” |
-| Painted wooden stool / knitwear bundle | No deadline (“Until it's gone”) |
+| Grey metal lamp | Expired, no claim — as Maya (giver) see "No one claimed this one" |
+| Painted wooden stool / knitwear bundle | No deadline ("Until it's gone"); stool has Jonah's request thread |
+| Polaroid, canisters, design books, grey metal lamp | Maya's own listings — open one and use **Manage listing** to try pending / available / given / put back |
+
+A few useful URLs: `/browse?category=furniture`, `/browse?deal=free&sort=price`, `/browse?city=Baguio&area=Trancoville`, `/browse?city=Tuba`, `/browse?q=lamp`, `/post`, `/sign-in?next=%2Fsaved`, `/my-listings`, `/inbox`, `/inbox/painted-stool__jonah`.
 
 ## Stack
 
-- Next.js 16.5.3 (App Router, Cache Components) + React 19.3.1 + TypeScript
-- Tailwind CSS v4.3.3 bridged to Astryx tokens
-- [Astryx](https://astryx.design) 0.7.36 (`@astryxdesign/core`, `theme-neutral`) with a custom theme in `src/themes/greenlist/` (rebuild with `npx astryx theme build src/themes/greenlist/greenlistTheme.ts`)
+- Next.js 16.5.3 (App Router, Cache Components, Partial Prefetching) + React 19.3.1 + TypeScript
+- Tailwind CSS v4.3.3 bridged to Astryx tokens through `@theme inline` in `src/app/globals.css`
+- [Astryx](https://astryx.design) 0.7.36 (`@astryxdesign/core`, `theme-neutral`) with the custom Market Green theme in `src/themes/greenlist/` (rebuild with `npx astryx theme build src/themes/greenlist/greenlistTheme.ts`)
 - `lucide-react` icons
-- Mock data layer in `src/lib/` (`mock-data.ts`, `time.ts`, `store.tsx`)
+- Mock data layer in `src/lib/` (`mock-data.ts`, `types.ts`, `time.ts`, `display.ts`, `messaging.ts`, `store.tsx`)
 
 ## Project docs
 
 - `PRODUCT.md` — product truth, capabilities, brand voice, accessibility targets.
-- `DESIGN.md` — the visual system: Highlighter classifieds (colors, type, layout, components, do's and don'ts).
+- `DESIGN.md` — the visual system: Market Green (colors, type, layout, compact card and inbox components, do's and don'ts).
 
 ## Notes
 
 - All listings, people, and conversations are sample data for a front-end mockup; photos live in `public/photos/`.
-- State is stored under `greenlist:mock:v2` in `localStorage` and reseeds after 48 hours or via “Reset demo data.”
-- Handoffs are in person. GreenList does not take payments, hold money, or arrange shipping.
+- State (session, demo user, saved hearts, claims, listing status overrides, custom listings and their compressed photos, threads, messages, read markers) is stored under `greenlist:mock:v5` in `localStorage` and reseeds after 48 hours or via "Reset demo data."
+- Locations are Baguio and nearby towns; areas are suggestions and people can type their own place.
+- Handoffs are in person. GreenList does not take payments, hold money, or arrange shipping. Prices are in Philippine pesos (`₱`).

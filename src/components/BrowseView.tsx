@@ -1,62 +1,99 @@
-'use client';
+"use client";
 
-import { useMemo, useState, type Ref } from 'react';
-import { ArrowUpDown, ChevronDown, Search, SearchX } from 'lucide-react';
-import { Button } from '@astryxdesign/core/Button';
-import { DropdownMenu, type DropdownMenuOption } from '@astryxdesign/core/DropdownMenu';
-import { TextInput } from '@astryxdesign/core/TextInput';
-import { EndingSoonShelf } from '@/components/EndingSoonShelf';
-import { ListingCard } from '@/components/ListingCard';
-import { CATEGORIES } from '@/lib/mock-data';
-import { useGreenList } from '@/lib/store';
-import { getTiming, isEndingSoon } from '@/lib/time';
-import type { CategoryId, Listing } from '@/lib/types';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  Bike,
+  BookOpen,
+  Camera,
+  ChevronDown,
+  CookingPot,
+  Headphones,
+  ListFilter,
+  Search,
+  SearchX,
+  Shirt,
+  SlidersHorizontal,
+  Sofa,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { ListingCard } from "@/components/ListingCard";
+import { rememberBrowseHref } from "@/lib/browse-history";
+import { AREAS_BY_CITY, CATEGORIES, CITIES } from "@/lib/mock-data";
+import { useGreenList } from "@/lib/store";
+import { getTiming, isEndingSoon } from "@/lib/time";
+import type { CategoryId, Listing } from "@/lib/types";
 
 const SORTS = [
   {
-    id: 'ending',
-    label: 'Ending soon first',
-    description: 'Deadlines at the top, then the newest',
+    id: "ending",
+    label: "Ending soon first",
+    short: "Ending soon",
   },
   {
-    id: 'newest',
-    label: 'Newest first',
-    description: 'Freshly posted at the top',
+    id: "newest",
+    label: "Newest first",
+    short: "Newest",
   },
   {
-    id: 'price',
-    label: 'Lowest price first',
-    description: 'Free things first, swaps last',
+    id: "price",
+    label: "Lowest price first",
+    short: "Lowest price",
   },
 ] as const;
 
-type SortId = (typeof SORTS)[number]['id'];
-type CategoryFilter = 'all' | CategoryId;
+const DEALS = [
+  { id: "all", label: "Any" },
+  { id: "free", label: "Free" },
+  { id: "sale", label: "For sale" },
+  { id: "swap", label: "Swap" },
+] as const;
+
+const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = {
+  furniture: Sofa,
+  electronics: Headphones,
+  home: CookingPot,
+  books: BookOpen,
+  clothing: Shirt,
+  outdoors: Bike,
+  hobbies: Camera,
+};
+
+type SortId = (typeof SORTS)[number]["id"];
+type DealFilter = (typeof DEALS)[number]["id"];
+type CategoryFilter = "all" | CategoryId;
+
+/** Areas available for a city filter (or every area when no city is picked). */
+function areaOptions(city: string): readonly string[] {
+  if (city && city in AREAS_BY_CITY) return AREAS_BY_CITY[city as keyof typeof AREAS_BY_CITY];
+  return Array.from(new Set(Object.values(AREAS_BY_CITY).flat()));
+}
 
 function timeRank(listing: Listing, now: number): { group: number; key: number } {
   const timing = getTiming(listing, now);
   if (isEndingSoon(timing.kind) && timing.effectiveEndsAt != null) {
     return { group: 0, key: timing.effectiveEndsAt };
   }
-  if (timing.kind === 'scheduled' && timing.effectiveEndsAt != null) {
+  if (timing.kind === "scheduled" && timing.effectiveEndsAt != null) {
     return { group: 1, key: timing.effectiveEndsAt };
   }
   return { group: 2, key: -listing.createdAt };
 }
 
 function priceValue(listing: Listing): number {
-  if (listing.dealType === 'free') return 0;
-  if (listing.dealType === 'sale') return listing.price ?? 0;
+  if (listing.dealType === "free") return 0;
+  if (listing.dealType === "sale") return listing.price ?? 0;
   return Number.MAX_SAFE_INTEGER;
 }
 
 function sortListings(listings: Listing[], sort: SortId, now: number): Listing[] {
   const copy = [...listings];
-  if (sort === 'newest') return copy.sort((a, b) => b.createdAt - a.createdAt);
-  if (sort === 'price') {
-    return copy.sort(
-      (a, b) => priceValue(a) - priceValue(b) || b.createdAt - a.createdAt,
-    );
+  if (sort === "newest") return copy.sort((a, b) => b.createdAt - a.createdAt);
+  if (sort === "price") {
+    return copy.sort((a, b) => priceValue(a) - priceValue(b) || b.createdAt - a.createdAt);
   }
   return copy.sort((a, b) => {
     const ra = timeRank(a, now);
@@ -67,17 +104,18 @@ function sortListings(listings: Listing[], sort: SortId, now: number): Listing[]
 
 function matchesQuery(listing: Listing, query: string): boolean {
   if (!query) return true;
-  const category = CATEGORIES.find((item) => item.id === listing.category)?.label ?? '';
+  const category = CATEGORIES.find((item) => item.id === listing.category)?.label ?? "";
   const haystack = [
     listing.title,
     listing.description,
     listing.area,
+    listing.city,
     listing.condition,
     listing.pickupNote,
     category,
-    listing.dealType === 'free' ? 'free' : listing.dealType === 'swap' ? 'swap' : 'for sale',
+    listing.dealType === "free" ? "free" : listing.dealType === "swap" ? "swap" : "for sale",
   ]
-    .join(' ')
+    .join(" ")
     .toLowerCase();
   return query
     .split(/\s+/)
@@ -86,309 +124,543 @@ function matchesQuery(listing: Listing, query: string): boolean {
 }
 
 function chipClass(active: boolean): string {
-  return `inline-flex min-h-11 shrink-0 items-center rounded-full border-[1.5px] px-4 font-heading text-[13px] font-bold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9 ${
+  return `inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 font-heading text-[12.5px] font-bold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine sm:min-h-10 ${
     active
-      ? 'border-ink bg-ink text-paper'
-      : 'border-rule-strong bg-paper text-ink-soft hover:border-ink hover:bg-marker hover:text-ink'
+      ? "border-pine bg-pine text-white"
+      : "border-line-strong bg-white text-ink-soft hover:border-pine hover:bg-pine-soft hover:text-ink"
   }`;
 }
 
-function BrowseSkeleton() {
+const SELECT_CLASS =
+  "h-11 w-full appearance-none rounded-[8px] border border-line-strong bg-white pl-3 pr-8 text-[13.5px] font-semibold text-ink transition-colors hover:border-pine focus:border-pine focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pine lg:h-10";
+
+function FilterSelect({
+  id,
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
   return (
-    <div aria-busy="true" aria-label="Loading the board">
-      <div className="gl-paper border-b-[1.5px] border-ink">
-        <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-          <div className="h-3 w-56 animate-pulse rounded bg-rule motion-reduce:animate-none" />
-          <div className="mt-6 h-14 w-[min(100%,460px)] animate-pulse rounded-lg bg-rule motion-reduce:animate-none sm:h-24" />
-          <div className="mt-6 h-5 w-full max-w-xl animate-pulse rounded bg-rule motion-reduce:animate-none" />
-          <div className="mt-2.5 h-5 w-full max-w-md animate-pulse rounded bg-rule motion-reduce:animate-none" />
-        </div>
-      </div>
-      <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div
-              key={index}
-              className="h-[330px] animate-pulse rounded-[12px] border-[1.5px] border-rule bg-paper-soft motion-reduce:animate-none"
-            />
-          ))}
-        </div>
+    <div className="flex flex-col gap-1">
+      <label
+        htmlFor={id}
+        className="font-heading text-[11px] font-bold uppercase tracking-[0.1em] text-ink-soft"
+      >
+        {label}
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={SELECT_CLASS}
+        >
+          {children}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-soft"
+          aria-hidden
+        />
       </div>
     </div>
   );
 }
 
+function RadioDot({ active }: { active: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-flex size-4 shrink-0 items-center justify-center rounded-full border ${
+        active ? "border-pine bg-pine" : "border-line-strong bg-white"
+      }`}
+    >
+      {active ? <span className="size-1.5 rounded-full bg-lime" /> : null}
+    </span>
+  );
+}
+
+export function BrowseSkeleton() {
+  return (
+    <main
+      aria-busy="true"
+      aria-label="Loading the board"
+      className="mx-auto max-w-[1360px] px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pb-16 lg:pt-6"
+    >
+      <div className="h-9 w-56 gl-skeleton rounded-lg bg-line motion-reduce:animate-none" />
+      <div className="mt-2 h-4 w-80 max-w-full gl-skeleton rounded bg-line motion-reduce:animate-none" />
+      <div className="mt-4 grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-5">
+        <div className="hidden h-[480px] gl-skeleton rounded-[12px] border border-line bg-white motion-reduce:animate-none lg:block" />
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-[228px] gl-skeleton rounded-[10px] border border-line bg-white motion-reduce:animate-none sm:h-[250px]"
+            />
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
 export function BrowseView() {
   const { ready, now, publicListings } = useGreenList();
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<CategoryFilter>('all');
-  const [sort, setSort] = useState<SortId>('ending');
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
-  const endingSoon = useMemo(
-    () =>
-      publicListings
-        .filter((listing) => isEndingSoon(getTiming(listing, now).kind))
-        .sort((a, b) => {
-          const ea = getTiming(a, now).effectiveEndsAt ?? Infinity;
-          const eb = getTiming(b, now).effectiveEndsAt ?? Infinity;
-          return ea - eb;
-        }),
+  // URL is the source of truth for every filter, so landing links, back/forward,
+  // and shared links all land on the same board.
+  const rawCategory = searchParams.get("category");
+  const category: CategoryFilter = CATEGORIES.some((item) => item.id === rawCategory)
+    ? (rawCategory as CategoryId)
+    : "all";
+  const rawDeal = searchParams.get("deal");
+  const deal: DealFilter = DEALS.some((item) => item.id === rawDeal)
+    ? (rawDeal as DealFilter)
+    : "all";
+  const rawSort = searchParams.get("sort");
+  const sort: SortId = SORTS.some((item) => item.id === rawSort)
+    ? (rawSort as SortId)
+    : "ending";
+  const rawCity = searchParams.get("city");
+  const city = (CITIES as readonly string[]).includes(rawCity ?? "") ? (rawCity as string) : "";
+  const areaChoices = areaOptions(city);
+  const rawArea = searchParams.get("area");
+  const area = rawArea && areaChoices.includes(rawArea) ? rawArea : "";
+  const query = searchParams.get("q") ?? "";
+
+  // Typing stays instant in a local field; the URL catches up alongside it.
+  const [searchText, setSearchText] = useState(query);
+  const [syncedQuery, setSyncedQuery] = useState(query);
+  if (query !== syncedQuery) {
+    setSyncedQuery(query);
+    setSearchText(query);
+  }
+
+  const searchString = searchParams.toString();
+
+  // Keep the current board URL so a listing's back link returns here.
+  useEffect(() => {
+    rememberBrowseHref(searchString ? `${pathname}?${searchString}` : pathname);
+  }, [pathname, searchString]);
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFiltersOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    sheetRef.current?.focus();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [filtersOpen]);
+
+  const needle = query.trim().toLowerCase();
+  const filtered = sortListings(
+    publicListings.filter((listing) => {
+      if (category !== 'all' && listing.category !== category) return false;
+      if (deal !== 'all' && listing.dealType !== deal) return false;
+      if (city && listing.city !== city) return false;
+      if (area && listing.area !== area) return false;
+      return matchesQuery(listing, needle);
+    }),
+    sort,
+    now,
+  );
+
+  const endingCount = useMemo(
+    () => publicListings.filter((listing) => isEndingSoon(getTiming(listing, now).kind)).length,
     [publicListings, now],
   );
 
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const matches = publicListings.filter((listing) => {
-      if (category !== 'all' && listing.category !== category) return false;
-      return matchesQuery(listing, needle);
-    });
-    return sortListings(matches, sort, now);
-  }, [publicListings, category, query, sort, now]);
+  const updateParams = (patch: Record<string, string>) => {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(patch)) {
+      const isDefault =
+        value === "" || value === "all" || (key === "sort" && value === "ending");
+      if (isDefault) next.delete(key);
+      else next.set(key, value);
+    }
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
 
-  const hasFilters = query.trim() !== '' || category !== 'all';
-  const activeSort = SORTS.find((option) => option.id === sort) ?? SORTS[0];
+  const changeCity = (value: string) => {
+    const nextAreas = areaOptions(value);
+    const keepArea = area && nextAreas.includes(area);
+    updateParams({ city: value, area: keepArea ? area : "" });
+  };
 
-  const stats = useMemo(
-    () => [
-      { value: publicListings.length, label: 'Up on the board' },
-      { value: endingSoon.length, label: 'Ending soon' },
-      {
-        value: publicListings.filter((listing) => listing.dealType === 'free').length,
-        label: 'Free right now',
-      },
-    ],
-    [publicListings, endingSoon.length],
-  );
+  const activeFilterCount =
+    (category !== "all" ? 1 : 0) +
+    (deal !== "all" ? 1 : 0) +
+    (city ? 1 : 0) +
+    (area ? 1 : 0) +
+    (sort !== "ending" ? 1 : 0);
 
-  const sortItems: DropdownMenuOption[] = SORTS.map((option) => ({
-    id: option.id,
-    label: option.label,
-    description: option.description,
-    icon:
-      option.id === sort ? (
-        <span className="inline-block size-2 rounded-full bg-accent ring-1 ring-ink" aria-hidden />
-      ) : (
-        <span className="inline-block size-2 rounded-full border border-rule-strong" aria-hidden />
-      ),
-    onClick: () => setSort(option.id),
-  }));
+  const hasFilters = query.trim() !== "" || activeFilterCount > 0;
 
   if (!ready) return <BrowseSkeleton />;
 
   const clearFilters = () => {
-    setQuery('');
-    setCategory('all');
+    setSearchText("");
+    setSyncedQuery("");
+    router.replace(pathname, { scroll: false });
   };
 
-  return (
-    <main>
-      {/* Masthead */}
-      <section className="gl-paper relative overflow-hidden border-b-[1.5px] border-ink">
-        <div className="mx-auto max-w-[1360px] px-4 pb-10 pt-8 sm:px-6 sm:pb-12 sm:pt-10 lg:px-8 lg:pb-16 lg:pt-14">
-          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,0.85fr)] lg:gap-14 xl:gap-20">
-            <div>
-              <p className="inline-flex items-center gap-2 font-heading text-[13px] font-bold leading-none text-ink-soft">
-                <span className="inline-block size-2.5 rounded-full border-[1.5px] border-ink bg-marker" aria-hidden />
-                Portland, OR <span className="text-rule-strong" aria-hidden>/</span> Neighborhood board
-              </p>
-              <h1 className="gl-display mt-4 text-[2.7rem] text-ink sm:text-[3.9rem] lg:text-[4.65rem] xl:text-[5.2rem]">
-                Good stuff,
-                <br />
-                <span className="gl-marker">going spare.</span>
-              </h1>
-              <p className="mt-6 max-w-xl text-[16.5px] leading-relaxed text-ink-soft sm:text-[17.5px]">
-                Give it away, sell it cheap, or swap it. Add a deadline if you need it gone by
-                Friday — we&apos;ll show it to neighbors before time runs out.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <a
-                  href="#ending-soon"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md font-heading text-sm font-extrabold text-ink underline decoration-marker decoration-[3px] underline-offset-4 transition-colors hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                >
-                  See what&apos;s ending soon
-                  <span aria-hidden>↓</span>
-                </a>
-                <a
-                  href="#board"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md font-heading text-sm font-bold text-ink-soft transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                >
-                  Browse the whole board
-                </a>
-              </div>
-            </div>
-
-            {/* Today's slip */}
-            <aside
-              aria-label="Today on the board"
-              className="relative mx-auto w-full max-w-[480px] lg:mx-0 lg:justify-self-end lg:rotate-[-1.1deg]"
-            >
-              <span className="absolute -top-3 left-5 z-10 inline-flex -rotate-2 items-center gap-1.5 rounded-[5px] border-[1.5px] border-ink bg-marker px-2.5 py-1 font-heading text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink shadow-[1.5px_1.5px_0_0_var(--gl-ink)]">
-                Today on the board
-              </span>
-              <div className="gl-sheet overflow-hidden">
-                <dl className="grid grid-cols-3 divide-x-[1.5px] divide-ink border-b-[1.5px] border-ink bg-paper-soft">
-                  {stats.map((stat) => (
-                    <div key={stat.label} className="px-3 pb-4 pt-7 sm:px-4">
-                      <dd className="font-heading text-[2rem] font-black leading-none tracking-[-0.04em] text-ink sm:text-[2.2rem]">
-                        {stat.value}
-                      </dd>
-                      <dt className="mt-1.5 text-[12px] font-semibold leading-snug text-ink-soft">
-                        {stat.label}
-                      </dt>
-                    </div>
-                  ))}
-                </dl>
-                <div className="hidden bg-paper-soft px-5 py-5 sm:block">
-                  <p className="font-heading text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
-                    How it goes
-                  </p>
-                  <ol className="mt-3.5 flex flex-col gap-3">
-                    {[
-                      'Spot something you like.',
-                      'Send a request, an offer, or a swap idea.',
-                      'Agree on a pickup and hand it over.',
-                    ].map((step, index) => (
-                      <li key={step} className="flex items-start gap-3 text-[15px] leading-snug text-ink">
-                        <span className="mt-px inline-flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-marker font-heading text-[12px] font-extrabold text-ink">
-                          {index + 1}
-                        </span>
-                        {step}
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="mt-5 border-t border-dashed border-rule-strong pt-3.5 text-[13px] leading-relaxed text-ink-soft">
-                    No shipping, and no payments through the site. You settle up in person when
-                    you pick it up.
-                  </p>
-                </div>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      <EndingSoonShelf listings={endingSoon} />
-
-      {/* The board */}
-      <section id="board" aria-labelledby="board-heading" className="scroll-mt-24">
-        <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-            <h2
-              id="board-heading"
-              className="font-heading text-[1.9rem] font-black leading-none tracking-[-0.035em] text-ink sm:text-[2.25rem]"
-            >
-              On the board <span className="gl-marker">right now</span>
-            </h2>
-            <p className="font-heading text-[12.5px] font-bold uppercase tracking-[0.08em] text-ink-soft">
-              {hasFilters
-                ? `${filtered.length} of ${publicListings.length} listings`
-                : `${publicListings.length} listings`}
-            </p>
-          </div>
-
-          {/* Filters */}
-          <div className="mt-6 flex flex-col gap-4 rounded-[14px] border-[1.5px] border-ink bg-paper-soft p-4 sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <TextInput
-                type="search"
-                label="Search the board"
-                isLabelHidden
-                value={query}
-                onChange={setQuery}
-                placeholder="Search the board — try “lamp” or “free”"
-                startIcon={<Search className="size-4" aria-hidden />}
-                hasClear
-                containerClassName="w-full sm:max-w-[360px]"
-              />
-              <div className="flex shrink-0 items-center gap-2">
-                <DropdownMenu
-                  items={sortItems}
-                  placement="below"
-                  alignment="end"
-                  menuWidth={270}
-                  header={
-                    <div className="flex flex-col gap-1">
-                      <p className="font-heading text-[11px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                        Sort the board
-                      </p>
-                      <p className="text-[13px] leading-relaxed text-ink-soft">
-                        Ending soon first keeps deadlines at the top.
-                      </p>
-                    </div>
-                  }
-                  renderTrigger={(triggerProps) => {
-                    const { ref, ...rest } = triggerProps;
-                    return (
-                      <button
-                        {...rest}
-                        ref={ref as Ref<HTMLButtonElement>}
-                        type="button"
-                        className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border-[1.5px] border-ink bg-paper px-3.5 font-heading text-[13px] font-bold text-ink transition-colors hover:bg-marker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-expanded:bg-marker sm:min-h-10"
-                      >
-                        <ArrowUpDown className="size-3.5 shrink-0" strokeWidth={2.4} aria-hidden />
-                        <span className="text-ink-soft">Sort:</span>
-                        <span>{activeSort.label}</span>
-                        <ChevronDown className="size-4 shrink-0" aria-hidden />
-                      </button>
-                    );
-                  }}
-                />
-              </div>
-            </div>
-
-            <div
-              role="group"
-              aria-label="Filter by category"
-              className="gl-hide-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 lg:flex-wrap lg:overflow-visible"
-            >
+  const sidebar = (
+    <div className="flex flex-col gap-4">
+      <div>
+        <p
+          id="filter-category-label"
+          className="font-heading text-[11px] font-bold uppercase tracking-[0.1em] text-ink-soft"
+        >
+          Category
+        </p>
+        <div role="group" aria-labelledby="filter-category-label" className="mt-1.5 flex flex-col gap-0.5">
+          <button
+            type="button"
+            aria-pressed={category === "all"}
+            onClick={() => updateParams({ category: "all" })}
+            className={`flex min-h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left font-heading text-[13.5px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine lg:min-h-10 ${
+              category === "all" ? "bg-pine text-white" : "text-ink hover:bg-pine-soft"
+            }`}
+          >
+            <ListFilter className="size-4 shrink-0" strokeWidth={2.3} aria-hidden />
+            All categories
+          </button>
+          {CATEGORIES.map((item) => {
+            const Icon = CATEGORY_ICONS[item.id];
+            const active = category === item.id;
+            return (
               <button
+                key={item.id}
                 type="button"
-                aria-pressed={category === 'all'}
-                onClick={() => setCategory('all')}
-                className={chipClass(category === 'all')}
+                aria-pressed={active}
+                onClick={() => updateParams({ category: item.id })}
+                className={`flex min-h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left font-heading text-[13.5px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine lg:min-h-10 ${
+                  active ? "bg-pine text-white" : "text-ink hover:bg-pine-soft"
+                }`}
               >
-                All
+                <Icon
+                  className={`size-4 shrink-0 ${active ? "text-lime" : "text-pine"}`}
+                  strokeWidth={2.3}
+                  aria-hidden
+                />
+                {item.label}
               </button>
-              {CATEGORIES.map((item) => (
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="border-t border-line pt-3.5">
+        <p
+          id="filter-deal-label"
+          className="font-heading text-[11px] font-bold uppercase tracking-[0.1em] text-ink-soft"
+        >
+          Deal type
+        </p>
+        <div role="group" aria-labelledby="filter-deal-label" className="mt-1.5 flex flex-col gap-0.5">
+          {DEALS.map((option) => {
+            const active = deal === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => updateParams({ deal: option.id })}
+                className={`flex min-h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left font-heading text-[13.5px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine lg:min-h-10 ${
+                  active ? "bg-pine-soft text-pine" : "text-ink hover:bg-pine-soft/60"
+                }`}
+              >
+                <RadioDot active={active} />
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-line pt-3.5">
+        <FilterSelect id="filter-city" label="City" value={city} onChange={changeCity}>
+          <option value="">All cities</option>
+          {CITIES.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          id="filter-area"
+          label="Area"
+          value={area}
+          onChange={(value) => updateParams({ area: value })}
+        >
+          <option value="">All areas</option>
+          {areaChoices.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          id="filter-sort"
+          label="Sort"
+          value={sort}
+          onChange={(value) => updateParams({ sort: value })}
+        >
+          {SORTS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </FilterSelect>
+      </div>
+
+    </div>
+  );
+
+  return (
+    <main className="mx-auto max-w-[1360px] px-4 pb-10 pt-4 sm:px-6 lg:px-8 lg:pb-14 lg:pt-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+        <div>
+          <h1 className="gl-display text-[1.8rem] text-ink sm:text-[2.1rem]">
+            On the <span className="gl-mark">board</span>
+          </h1>
+          <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-ink-soft sm:text-[14.5px]">
+            Everything neighbors are passing on in Baguio right now.{" "}
+            {endingCount > 0 ? (
+              <span className="font-semibold text-ink">
+                {endingCount === 1 ? "1 listing is" : `${endingCount} listings are`} ending within
+                24 hours.
+              </span>
+            ) : null}
+          </p>
+        </div>
+        <p
+          role="status"
+          className="font-heading text-[12px] font-bold uppercase tracking-[0.08em] text-ink-soft"
+        >
+          {hasFilters
+            ? `${filtered.length} of ${publicListings.length} listings`
+            : `${publicListings.length} listings`}
+        </p>
+      </div>
+
+      {/* Mobile search + category strip + filter trigger */}
+      <div className="mt-3 flex flex-col gap-2.5 lg:hidden">
+        <TextInput
+          type="search"
+          label="Search the board"
+          isLabelHidden
+          size="lg"
+          value={searchText}
+          onChange={(value) => {
+            setSearchText(value);
+            updateParams({ q: value.trim() ? value : "" });
+          }}
+          placeholder="Try “lamp” or “free”"
+          startIcon={<Search className="size-4" aria-hidden />}
+          hasClear
+          containerClassName="w-full"
+        />
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label="Filter by category"
+            className="gl-hide-scrollbar gl-scroll-fade -ml-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-1 py-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={category === "all"}
+              onClick={() => updateParams({ category: "all" })}
+              className={chipClass(category === "all")}
+            >
+              All
+            </button>
+            {CATEGORIES.map((item) => {
+              const Icon = CATEGORY_ICONS[item.id];
+              const active = category === item.id;
+              return (
                 <button
                   key={item.id}
                   type="button"
-                  aria-pressed={category === item.id}
-                  onClick={() => setCategory(item.id)}
-                  className={chipClass(category === item.id)}
+                  aria-pressed={active}
+                  onClick={() => updateParams({ category: item.id })}
+                  className={chipClass(active)}
                 >
+                  <Icon className="size-3.5" aria-hidden />
                   {item.shortLabel}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            aria-haspopup="dialog"
+            className="relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-pine bg-white px-3.5 font-heading text-[13px] font-bold text-pine transition-colors hover:bg-pine-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"
+          >
+            <SlidersHorizontal className="size-4" strokeWidth={2.4} aria-hidden />
+            Filters
+            {activeFilterCount > 0 ? (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-pine px-1 font-heading text-[11px] font-extrabold leading-none text-lime">
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+      </div>
 
-          {/* Grid */}
+      <div className="mt-3 lg:mt-4 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-5">
+        {/* Desktop filter sidebar */}
+        <aside className="gl-panel sticky top-[72px] hidden max-h-[calc(100dvh-88px)] overflow-y-auto p-3.5 lg:block">
+          <h2 className="mb-3 font-heading text-[15px] font-extrabold tracking-[-0.01em] text-ink">
+            Filters
+          </h2>
+          {sidebar}
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-[8px] border border-line-strong bg-white px-3 font-heading text-[13px] font-bold text-pine transition-colors hover:border-pine hover:bg-pine-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"
+            >
+              <X className="size-3.5" aria-hidden />
+              Clear filters
+            </button>
+          ) : null}
+        </aside>
+
+        <div className="min-w-0">
+          {query.trim() ? (
+            <div className="mb-3 flex items-center gap-2">
+              <p className="text-[13px] text-ink-soft">
+                Searching for{" "}
+                <span className="font-heading font-extrabold text-ink">“{query.trim()}”</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchText("");
+                  updateParams({ q: "" });
+                }}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-heading text-[12.5px] font-bold text-pine underline decoration-pine/40 underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine lg:min-h-9"
+              >
+                <X className="size-3.5" aria-hidden />
+                Clear
+              </button>
+            </div>
+          ) : null}
+
           {filtered.length > 0 ? (
-            <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {filtered.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-3 lg:gap-3.5 xl:grid-cols-4">
+              {filtered.map((listing, index) => (
+                <ListingCard
+                  key={listing.id}
+                  listing={listing}
+                  headingLevel={2}
+                  priority={index < 4}
+                />
               ))}
             </div>
           ) : (
-            <div className="gl-sheet mt-7 flex flex-col items-center gap-4 px-6 py-12 text-center sm:py-16">
-              <span className="inline-flex size-14 items-center justify-center rounded-full border-[1.5px] border-ink bg-coral-soft text-ink">
-                <SearchX className="size-6" aria-hidden />
+            <div className="gl-panel flex flex-col items-center gap-3 px-5 py-10 text-center sm:py-12">
+              <span className="inline-flex size-12 items-center justify-center rounded-full bg-pine-soft text-pine">
+                <SearchX className="size-5" aria-hidden />
               </span>
-              <div className="flex flex-col gap-1.5">
-                <h3 className="font-heading text-2xl font-extrabold tracking-[-0.025em] text-ink">
+              <div className="flex flex-col gap-1">
+                <h2 className="font-heading text-[1.3rem] font-extrabold tracking-[-0.02em] text-ink">
                   Nothing on the board matches that
-                </h3>
-                <p className="max-w-md text-[15px] leading-relaxed text-ink-soft">
+                </h2>
+                <p className="mx-auto max-w-md text-[14px] leading-relaxed text-ink-soft">
                   Try a shorter search, or clear the filters to see everything that&apos;s up
                   right now.
                 </p>
               </div>
-              <Button label="Clear search and filters" variant="secondary" onClick={clearFilters} />
+              <Button label="Clear search and filters" variant="primary" onClick={clearFilters} />
             </div>
           )}
         </div>
-      </section>
+      </div>
+
+      {/* Mobile filter sheet */}
+      {filtersOpen ? (
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="filters-sheet-title"
+        >
+          <button
+            type="button"
+            aria-label="Close filters"
+            onClick={() => setFiltersOpen(false)}
+            className="absolute inset-0 cursor-default bg-ink/55"
+          />
+          <div
+            ref={sheetRef}
+            tabIndex={-1}
+            className="absolute inset-x-0 bottom-0 flex max-h-[86dvh] flex-col rounded-t-[16px] bg-white pb-[env(safe-area-inset-bottom)] shadow-panel focus:outline-none"
+          >
+            <div className="shrink-0 px-4 pt-3">
+              <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-strong" aria-hidden />
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2
+                  id="filters-sheet-title"
+                  className="font-heading text-[1.15rem] font-black tracking-[-0.02em] text-ink"
+                >
+                  Filters
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  aria-label="Close filters"
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:border-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"
+                >
+                  <X className="size-5" aria-hidden />
+                </button>
+              </div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-1">{sidebar}</div>
+            <div className="flex shrink-0 gap-2 border-t border-line bg-white px-4 pb-4 pt-3">
+              {hasFilters ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearFilters();
+                    setFiltersOpen(false);
+                  }}
+                  className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[8px] border border-line-strong bg-white px-3 font-heading text-[14px] font-bold text-pine transition-colors hover:border-pine hover:bg-pine-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"
+                >
+                  Clear all
+                </button>
+              ) : null}
+              <Button
+                label={`Show ${filtered.length} ${filtered.length === 1 ? "listing" : "listings"}`}
+                variant="primary"
+                size="lg"
+                onClick={() => setFiltersOpen(false)}
+                className="flex-1"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }
