@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Bug,
+  ChevronDown,
+  ChevronUp,
   Lightbulb,
   LogIn,
   ThumbsUp,
@@ -31,6 +33,7 @@ interface FeedbackItem {
 const STORAGE_KEY = "greenlist:feedback:v1";
 const MAX_ITEMS = 40;
 const MAX_TEXT = 240;
+const PREVIEW_COUNT = 4;
 const MONTHS = [
   "Jan",
   "Feb",
@@ -65,6 +68,7 @@ const COPY: Record<
     gateBody: string;
     note: string;
     itemNoun: string;
+    itemNounPlural: string;
     listSub: string;
   }
 > = {
@@ -88,6 +92,7 @@ const COPY: Record<
       "Sign in to post a suggestion or like ideas you'd like to see. You can post anonymously.",
     note: "Suggestions and likes stay in this browser for now. They'll be shared with everyone once GreenList has a real backend.",
     itemNoun: "suggestion",
+    itemNounPlural: "suggestions",
     listSub: "Most liked first. One like per person.",
   },
   bug: {
@@ -109,6 +114,7 @@ const COPY: Record<
       "Sign in to report a bug or like reports from other people. You can post anonymously.",
     note: "Bug reports and likes stay in this browser for now. They'll be shared with everyone once GreenList has a real backend.",
     itemNoun: "bug report",
+    itemNounPlural: "bug reports",
     listSub: "Most liked first. One like per person.",
   },
 };
@@ -211,7 +217,9 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
   const [anonymous, setAnonymous] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   const returnTo = `/#${config.hash}`;
   const signInHref = `/sign-in?next=${encodeURIComponent(returnTo)}`;
@@ -237,6 +245,9 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
   const sorted = [...visible].sort(
     (a, b) => b.likedBy.length - a.likedBy.length || b.createdAt - a.createdAt,
   );
+  const shown = sorted.slice(0, PREVIEW_COUNT);
+  const extra = sorted.slice(PREVIEW_COUNT);
+  const moreId = `${kind}-feedback-more`;
 
   const toggleLike = (id: string) => {
     if (!signedIn) {
@@ -258,6 +269,12 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
 
   const removeItem = (id: string) => {
     writeItems(loadItems().filter((item) => item.id !== id));
+  };
+
+  const toggleExpanded = () => {
+    // Start at the top of the extra list whenever it is reopened.
+    if (expanded && moreRef.current) moreRef.current.scrollTop = 0;
+    setExpanded((current) => !current);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -282,13 +299,103 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
       createdAt: Date.now(),
       likedBy: [],
     };
-    writeItems([item, ...loadItems()].slice(0, MAX_ITEMS));
+    const nextItems = [item, ...loadItems()].slice(0, MAX_ITEMS);
+    writeItems(nextItems);
+    const newRank = nextItems
+      .filter((entry) => entry.kind === kind)
+      .sort((a, b) => b.likedBy.length - a.likedBy.length || b.createdAt - a.createdAt)
+      .findIndex((entry) => entry.id === item.id);
+    if (newRank >= PREVIEW_COUNT) {
+      setExpanded(true);
+      window.setTimeout(() => {
+        const region = moreRef.current;
+        const node = document.getElementById(`${kind}-feedback-item-${item.id}`);
+        if (!region || !node) return;
+        const nodeRect = node.getBoundingClientRect();
+        const regionRect = region.getBoundingClientRect();
+        if (nodeRect.bottom > regionRect.bottom) {
+          region.scrollTop += nodeRect.bottom - regionRect.bottom;
+        }
+      }, 0);
+    }
     setText("");
     setError(null);
     setNotice(config.notice);
     window.setTimeout(() => {
       setNotice((current) => (current === config.notice ? null : current));
     }, 6000);
+  };
+
+  const renderItem = (item: FeedbackItem) => {
+    const likes = item.likedBy.length;
+    const liked = signedIn && item.likedBy.includes(currentUser.id);
+    const isOwn = signedIn && item.authorId === currentUser.id;
+    const author = authorLabel(item);
+    return (
+      <li
+        key={item.id}
+        id={`${kind}-feedback-item-${item.id}`}
+        className="rounded-[12px] border border-line bg-white p-3.5 text-ink shadow-card"
+      >
+        <p className="text-[14px] leading-relaxed text-ink [overflow-wrap:anywhere]">
+          {item.text}
+        </p>
+        <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] leading-snug text-ink-soft">
+            <span className="font-heading font-bold text-pine">{author}</span>
+            {isOwn ? (
+              <span className="rounded-full bg-pine-soft px-2 py-0.5 font-heading text-[11px] font-bold leading-none text-pine">
+                You
+              </span>
+            ) : null}
+            <span>· {relativeTime(item.createdAt, now)}</span>
+          </p>
+
+          <div className="flex shrink-0 items-center gap-0.5 self-end">
+            {isOwn ? (
+              <button
+                type="button"
+                onClick={() => removeItem(item.id)}
+                aria-label={`Remove your ${config.itemNoun}`}
+                title={`Remove your ${config.itemNoun}`}
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-pine-soft hover:text-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"
+              >
+                <Trash2 className="size-4" aria-hidden />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => toggleLike(item.id)}
+              aria-pressed={signedIn ? liked : undefined}
+              aria-label={
+                signedIn
+                  ? `${liked ? "Unlike" : "Like"} this ${config.itemNoun} by ${author}. ${likes} ${likeWord(likes)}.`
+                  : `Sign in to like this ${config.itemNoun} by ${author}. ${likes} ${likeWord(likes)}.`
+              }
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 font-heading text-[12.5px] font-bold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine ${
+                liked
+                  ? "border-pine bg-pine text-white hover:bg-pine-deep"
+                  : "border-line-strong bg-white text-ink hover:border-pine hover:bg-pine-soft"
+              }`}
+            >
+              <ThumbsUp
+                className={`size-4 shrink-0 ${liked ? "fill-lime text-lime" : "text-pine"}`}
+                strokeWidth={2.3}
+                aria-hidden
+              />
+              <span>{liked ? "Liked" : "Like"}</span>
+              <span
+                className={`text-[12px] font-extrabold tabular-nums ${
+                  liked ? "text-lime" : "text-pine"
+                }`}
+              >
+                {likes}
+              </span>
+            </button>
+          </div>
+        </div>
+      </li>
+    );
   };
 
   const textId = `${kind}-feedback-text`;
@@ -465,78 +572,42 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
             </p>
           </div>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2.5">
-            {sorted.map((item) => {
-              const likes = item.likedBy.length;
-              const liked = signedIn && item.likedBy.includes(currentUser.id);
-              const isOwn = signedIn && item.authorId === currentUser.id;
-              const author = authorLabel(item);
-              return (
-                <li
-                  key={item.id}
-                  className="rounded-[12px] border border-line bg-white p-3.5 text-ink shadow-card"
-                >
-                  <p className="text-[14px] leading-relaxed text-ink [overflow-wrap:anywhere]">
-                    {item.text}
-                  </p>
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                    <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] leading-snug text-ink-soft">
-                      <span className="font-heading font-bold text-pine">{author}</span>
-                      {isOwn ? (
-                        <span className="rounded-full bg-pine-soft px-2 py-0.5 font-heading text-[11px] font-bold leading-none text-pine">
-                          You
-                        </span>
-                      ) : null}
-                      <span>· {relativeTime(item.createdAt, now)}</span>
-                    </p>
+          <>
+            <ul className="mt-3 flex flex-col gap-2.5">{shown.map(renderItem)}</ul>
 
-                    <div className="flex shrink-0 items-center gap-1">
-                      {isOwn ? (
-                        <button
-                          type="button"
-                          onClick={() => removeItem(item.id)}
-                          aria-label={`Remove your ${config.itemNoun}`}
-                          title={`Remove your ${config.itemNoun}`}
-                          className="inline-flex size-11 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-pine-soft hover:text-pine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"
-                        >
-                          <Trash2 className="size-4" aria-hidden />
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => toggleLike(item.id)}
-                        aria-pressed={signedIn ? liked : undefined}
-                        aria-label={
-                          signedIn
-                            ? `${liked ? "Unlike" : "Like"} this ${config.itemNoun} by ${author}. ${likes} ${likeWord(likes)}.`
-                            : `Sign in to like this ${config.itemNoun} by ${author}. ${likes} ${likeWord(likes)}.`
-                        }
-                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 font-heading text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine ${
-                          liked
-                            ? "border-pine bg-pine text-white hover:bg-pine-deep"
-                            : "border-line-strong bg-white text-ink hover:border-pine hover:bg-pine-soft"
-                        }`}
-                      >
-                        <ThumbsUp
-                          className={`size-4 ${liked ? "fill-lime text-lime" : "text-pine"}`}
-                          strokeWidth={2.3}
-                          aria-hidden
-                        />
-                        <span>{liked ? "Liked" : "Like"}</span>
-                        <span
-                          className={`inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-[12px] font-extrabold leading-none ${
-                            liked ? "bg-white/15 text-lime" : "bg-pine-soft text-pine"
-                          }`}
-                        >
-                          {likes}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+            {extra.length > 0 ? (
+              <>
+                <div
+                  ref={moreRef}
+                  id={moreId}
+                  role="region"
+                  aria-label={`More ${config.itemNounPlural}`}
+                  tabIndex={0}
+                  hidden={!expanded}
+                  className="mt-2.5 max-h-[300px] overflow-y-auto overscroll-contain rounded-[12px] pr-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                >
+                  <ul className="flex flex-col gap-2.5">{extra.map(renderItem)}</ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleExpanded}
+                  aria-expanded={expanded}
+                  aria-controls={moreId}
+                  className="mt-2.5 inline-flex min-h-11 items-center justify-center gap-1.5 self-start rounded-full border border-white/25 bg-white/[0.07] px-4 font-heading text-[13px] font-bold text-white transition-colors hover:border-lime hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                >
+                  {expanded ? (
+                    <ChevronUp className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
+                  ) : (
+                    <ChevronDown className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
+                  )}
+                  {expanded
+                    ? "Show fewer"
+                    : `See ${extra.length} more ${extra.length === 1 ? config.itemNoun : config.itemNounPlural}`}
+                </button>
+              </>
+            ) : null}
+          </>
         )}
 
         <p className="mt-3 text-[12.5px] leading-relaxed text-white/70">{config.note}</p>
