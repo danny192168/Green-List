@@ -60,9 +60,11 @@ function SignInForm() {
   );
   const nextNote = next.startsWith("/saved")
     ? "Sign in to see what you've saved."
-    : isContributeNext
-      ? "Sign in to share an idea, report a bug, or like posts."
-      : next.startsWith("/listing/")
+    : next.startsWith("/report-bug")
+      ? "Sign in to report a bug or like reports from other people."
+      : isContributeNext
+        ? "Sign in to share an idea or like ideas you'd like to see."
+        : next.startsWith("/listing/")
         ? "Sign in to ask for it, save it, or come back to it later."
         : next.startsWith("/inbox") || next.startsWith("/my-listings")
           ? "Sign in to see your inbox and the things you've posted."

@@ -249,7 +249,7 @@ export function DonateView() {
             <Link href="/#share-an-idea" className={QUIET_LINK}>
               Share an idea
             </Link>
-            <Link href="/#report-a-bug" className={QUIET_LINK}>
+            <Link href="/report-bug" className={QUIET_LINK}>
               Report a bug
             </Link>
             <a

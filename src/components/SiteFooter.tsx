@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/browse", label: "Browse" },
   { href: "/browse?sort=ending", label: "Ending soon" },
   { href: "/saved", label: "Saved" },
+  { href: "/security", label: "Security" },
 ];
 
 export function SiteFooter() {

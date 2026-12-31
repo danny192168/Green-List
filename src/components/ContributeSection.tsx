@@ -53,10 +53,10 @@ export function ContributeSection() {
             <Lightbulb className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
             Share an idea
           </a>
-          <a href="#report-a-bug" className={QUICK_LINK}>
+          <Link href="/report-bug" className={QUICK_LINK}>
             <Bug className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
             Report a bug
-          </a>
+          </Link>
           <a href="#make-a-donation" className={QUICK_LINK}>
             <HeartHandshake className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
             Make a donation
@@ -91,27 +91,45 @@ export function ContributeSection() {
           <FeedbackBoard kind="idea" />
         </section>
 
-        {/* Report a bug */}
+        {/* Report a bug (simple card; the board lives on /report-bug) */}
         <section
           id="report-a-bug"
           aria-labelledby="report-a-bug-heading"
           className="mt-10 scroll-mt-24 border-t border-white/15 pt-8"
         >
-          <div className="flex items-start gap-3">
-            <span className={SECTION_ICON}>
-              <Bug className="size-5" strokeWidth={2.3} aria-hidden />
-            </span>
-            <div>
-              <h3 id="report-a-bug-heading" className={SECTION_TITLE}>
-                Report a bug
-              </h3>
-              <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-white/80">
-                Something broken, confusing, or not working the way it should? Tell us what
-                happened. Sign in to post or like. You can post anonymously.
-              </p>
+          <div className="flex flex-col gap-4 rounded-[14px] border border-white/15 bg-white/[0.06] p-4 sm:p-5 md:flex-row md:items-center md:justify-between md:gap-6">
+            <div className="flex items-start gap-3">
+              <span className={SECTION_ICON}>
+                <Bug className="size-5" strokeWidth={2.3} aria-hidden />
+              </span>
+              <div>
+                <h3 id="report-a-bug-heading" className={SECTION_TITLE}>
+                  Report a bug
+                </h3>
+                <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-white/80">
+                  Something broken or confusing? Tell us what happened on the bug report page.
+                  Sign in to post, and you can post anonymously.
+                </p>
+              </div>
             </div>
+            <Link
+              href="/report-bug"
+              className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-[8px] bg-white px-5 font-heading text-[13.5px] font-extrabold text-ink transition-colors hover:bg-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime md:w-auto"
+            >
+              Report a bug
+              <ArrowRight className="size-4" strokeWidth={2.4} aria-hidden />
+            </Link>
           </div>
-          <FeedbackBoard kind="bug" />
+          <p className="mt-2.5 text-[12.5px] leading-relaxed text-white/65">
+            Found a security problem? Read the{" "}
+            <Link
+              href="/security"
+              className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-lime decoration-2 underline-offset-4 transition-colors hover:text-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              responsible disclosure
+            </Link>{" "}
+            page.
+          </p>
         </section>
 
         {/* Make a donation (compact; details live on /donate) */}

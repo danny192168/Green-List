@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Lightbulb,
+  LoaderCircle,
   LogIn,
   ThumbsUp,
   Trash2,
@@ -34,6 +35,8 @@ const STORAGE_KEY = "greenlist:feedback:v1";
 const MAX_ITEMS = 40;
 const MAX_TEXT = 240;
 const PREVIEW_COUNT = 4;
+const PAGE_SIZE = 4;
+const MORE_DELAY_MS = 300;
 const MONTHS = [
   "Jan",
   "Feb",
@@ -207,7 +210,20 @@ function likeWord(count: number): string {
   return count === 1 ? "like" : "likes";
 }
 
-export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
+interface FeedbackBoardProps {
+  kind: FeedbackKind;
+  /** Where sign-in should send people back to. Defaults to the landing section anchor. */
+  returnTo?: string;
+  /** h4 under a section h3 on the landing page; h3 under the page h2 on `/report-bug`. */
+  headingLevel?: 3 | 4;
+}
+
+export function FeedbackBoard({
+  kind,
+  returnTo: returnToProp,
+  headingLevel = 4,
+}: FeedbackBoardProps) {
+  const Heading = headingLevel === 3 ? "h3" : "h4";
   const router = useRouter();
   const { signedIn, currentUser, now } = useGreenList();
   const config = COPY[kind];
@@ -218,10 +234,14 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [loadedCount, setLoadedCount] = useState(PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const moreRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLButtonElement>(null);
 
-  const returnTo = `/#${config.hash}`;
+  const returnTo = returnToProp ?? `/#${config.hash}`;
   const signInHref = `/sign-in?next=${encodeURIComponent(returnTo)}`;
   const signUpHref = `/sign-up?next=${encodeURIComponent(returnTo)}`;
 
@@ -248,6 +268,56 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
   const shown = sorted.slice(0, PREVIEW_COUNT);
   const extra = sorted.slice(PREVIEW_COUNT);
   const moreId = `${kind}-feedback-more`;
+  const previewId = `${kind}-feedback-preview`;
+  const hasMore = expanded && loadedCount < sorted.length;
+  const expandedItems = sorted.slice(0, loadedCount);
+
+  // Feedback is local, so this is a short client-side pause that behaves like a
+  // real page load. It can be swapped for a fetch when the backend exists.
+  useEffect(() => {
+    if (!loadingMore) return;
+    const timer = window.setTimeout(() => {
+      setLoadedCount((current) => Math.min(sorted.length, current + PAGE_SIZE));
+      setLoadingMore(false);
+    }, MORE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [loadingMore, sorted.length]);
+
+  // Fetch the next page when the button at the bottom of the panel comes into view.
+  useEffect(() => {
+    if (!expanded || !hasMore || loadingMore) return;
+    const root = scrollRef.current;
+    const sentinel = sentinelRef.current;
+    if (!root || !sentinel || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setLoadingMore(true);
+      },
+      { root, rootMargin: "60px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [expanded, hasMore, loadingMore, loadedCount]);
+
+  // Bring a newly posted item into view inside the open panel.
+  useEffect(() => {
+    if (!expanded || !scrollTarget) return;
+    const frame = window.requestAnimationFrame(() => {
+      const root = scrollRef.current;
+      const node = document.getElementById(`${kind}-feedback-item-${scrollTarget}`);
+      if (root && node) {
+        const nodeRect = node.getBoundingClientRect();
+        const rootRect = root.getBoundingClientRect();
+        if (nodeRect.bottom > rootRect.bottom) {
+          root.scrollTop += nodeRect.bottom - rootRect.bottom + 16;
+        } else if (nodeRect.top < rootRect.top) {
+          root.scrollTop -= rootRect.top - nodeRect.top + 16;
+        }
+      }
+      setScrollTarget(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [expanded, scrollTarget, loadedCount, kind]);
 
   const toggleLike = (id: string) => {
     if (!signedIn) {
@@ -272,9 +342,14 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
   };
 
   const toggleExpanded = () => {
-    // Start at the top of the extra list whenever it is reopened.
-    if (expanded && moreRef.current) moreRef.current.scrollTop = 0;
-    setExpanded((current) => !current);
+    if (expanded) {
+      setExpanded(false);
+      setLoadedCount(PAGE_SIZE);
+      setLoadingMore(false);
+      setScrollTarget(null);
+      return;
+    }
+    setExpanded(true);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -307,16 +382,11 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
       .findIndex((entry) => entry.id === item.id);
     if (newRank >= PREVIEW_COUNT) {
       setExpanded(true);
-      window.setTimeout(() => {
-        const region = moreRef.current;
-        const node = document.getElementById(`${kind}-feedback-item-${item.id}`);
-        if (!region || !node) return;
-        const nodeRect = node.getBoundingClientRect();
-        const regionRect = region.getBoundingClientRect();
-        if (nodeRect.bottom > regionRect.bottom) {
-          region.scrollTop += nodeRect.bottom - regionRect.bottom;
-        }
-      }, 0);
+      setLoadedCount((current) => {
+        const needed = Math.ceil((newRank + 1) / PAGE_SIZE) * PAGE_SIZE;
+        return Math.max(current, needed);
+      });
+      setScrollTarget(item.id);
     }
     setText("");
     setError(null);
@@ -408,9 +478,9 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
       <div className="gl-panel h-fit p-4 text-ink sm:p-5">
         {signedIn ? (
           <>
-            <h4 className="font-heading text-[1.15rem] font-extrabold tracking-[-0.015em] text-ink">
+            <Heading className="font-heading text-[1.15rem] font-extrabold tracking-[-0.015em] text-ink">
               {config.formTitle}
-            </h4>
+            </Heading>
             <p className="mt-1 text-[13.5px] leading-relaxed text-ink-soft">{config.formIntro}</p>
 
             <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-col gap-3.5">
@@ -510,9 +580,9 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
             <span className="inline-flex size-11 items-center justify-center rounded-full bg-pine-soft text-pine">
               <LogIn className="size-5" strokeWidth={2.2} aria-hidden />
             </span>
-            <h4 className="mt-3 font-heading text-[1.15rem] font-extrabold tracking-[-0.015em] text-ink">
+            <Heading className="mt-3 font-heading text-[1.15rem] font-extrabold tracking-[-0.015em] text-ink">
               {config.gateTitle}
-            </h4>
+            </Heading>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-soft">{config.gateBody}</p>
             <Link
               href={signInHref}
@@ -538,9 +608,9 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h4 className="font-heading text-[1.1rem] font-extrabold tracking-[-0.015em] text-white">
+            <Heading className="font-heading text-[1.1rem] font-extrabold tracking-[-0.015em] text-white">
               {config.listTitle}
-            </h4>
+            </Heading>
             <p className="mt-0.5 text-[13px] leading-snug text-white/70">{config.listSub}</p>
           </div>
           {loaded && visible.length > 0 ? (
@@ -571,41 +641,81 @@ export function FeedbackBoard({ kind }: { kind: FeedbackKind }) {
               {signedIn ? config.emptySignedIn : config.emptySignedOut}
             </p>
           </div>
+        ) : expanded ? (
+          <>
+            <div
+              ref={scrollRef}
+              id={moreId}
+              role="region"
+              aria-label={`All ${config.itemNounPlural}`}
+              tabIndex={0}
+              className="mt-3 max-h-[min(440px,60vh)] overflow-y-auto overscroll-contain rounded-[12px] pr-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              <ul className="flex flex-col gap-2.5">
+                {expandedItems.map(renderItem)}
+              </ul>
+
+              {hasMore || loadingMore ? (
+                <div className="mt-2.5 flex min-h-14 items-center justify-center">
+                  {loadingMore ? (
+                    <p
+                      role="status"
+                      className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-white/80"
+                    >
+                      <LoaderCircle
+                        className="size-4 animate-spin text-lime motion-reduce:animate-none"
+                        strokeWidth={2.4}
+                        aria-hidden
+                      />
+                      Loading more {config.itemNounPlural}...
+                    </p>
+                  ) : (
+                    <button
+                      ref={sentinelRef}
+                      type="button"
+                      onClick={() => setLoadingMore(true)}
+                      className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 bg-white/[0.07] px-4 font-heading text-[12.5px] font-bold text-white transition-colors hover:border-lime hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                    >
+                      Load more {config.itemNounPlural}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-2.5 text-center text-[12px] leading-snug text-white/60">
+                  That&apos;s everything for now.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleExpanded}
+              aria-expanded={true}
+              aria-controls={moreId}
+              className="mt-2.5 inline-flex min-h-11 items-center justify-center gap-1.5 self-start rounded-full border border-white/25 bg-white/[0.07] px-4 font-heading text-[13px] font-bold text-white transition-colors hover:border-lime hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              <ChevronUp className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
+              Show fewer
+            </button>
+          </>
         ) : (
           <>
-            <ul className="mt-3 flex flex-col gap-2.5">{shown.map(renderItem)}</ul>
+            <ul id={previewId} className="mt-3 flex flex-col gap-2.5">
+              {shown.map(renderItem)}
+            </ul>
 
             {extra.length > 0 ? (
-              <>
-                <div
-                  ref={moreRef}
-                  id={moreId}
-                  role="region"
-                  aria-label={`More ${config.itemNounPlural}`}
-                  tabIndex={0}
-                  hidden={!expanded}
-                  className="mt-2.5 max-h-[300px] overflow-y-auto overscroll-contain rounded-[12px] pr-1 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-                >
-                  <ul className="flex flex-col gap-2.5">{extra.map(renderItem)}</ul>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={toggleExpanded}
-                  aria-expanded={expanded}
-                  aria-controls={moreId}
-                  className="mt-2.5 inline-flex min-h-11 items-center justify-center gap-1.5 self-start rounded-full border border-white/25 bg-white/[0.07] px-4 font-heading text-[13px] font-bold text-white transition-colors hover:border-lime hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-                >
-                  {expanded ? (
-                    <ChevronUp className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
-                  ) : (
-                    <ChevronDown className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
-                  )}
-                  {expanded
-                    ? "Show fewer"
-                    : `See ${extra.length} more ${extra.length === 1 ? config.itemNoun : config.itemNounPlural}`}
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={toggleExpanded}
+                aria-expanded={false}
+                aria-controls={previewId}
+                className="mt-2.5 inline-flex min-h-11 items-center justify-center gap-1.5 self-start rounded-full border border-white/25 bg-white/[0.07] px-4 font-heading text-[13px] font-bold text-white transition-colors hover:border-lime hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+              >
+                <ChevronDown className="size-4 text-lime" strokeWidth={2.4} aria-hidden />
+                See {extra.length} more{" "}
+                {extra.length === 1 ? config.itemNoun : config.itemNounPlural}
+              </button>
             ) : null}
           </>
         )}
