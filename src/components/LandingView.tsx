@@ -61,20 +61,23 @@ export function LandingView() {
   };
 
   const primaryLinkClass =
-    "inline-flex min-h-12 items-center justify-center gap-2 rounded-[8px] bg-lime px-5 font-heading text-[15px] font-extrabold text-ink shadow-[inset_0_0_0_1px_rgba(14,75,54,0.28)] transition-colors hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
+    "inline-flex min-h-12 w-full min-[460px]:w-auto items-center justify-center gap-2 rounded-[8px] bg-lime px-5 font-heading text-[15px] font-extrabold text-ink shadow-[inset_0_0_0_1px_rgba(14,75,54,0.28)] transition-colors hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
+
+  const secondaryLinkClass =
+    "inline-flex min-h-12 w-full min-[460px]:w-auto items-center justify-center gap-2 rounded-[8px] border px-5 font-heading text-[15px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
 
   return (
     <main>
       {/* Hero */}
       <section className="relative overflow-hidden bg-pine text-white">
         <BackdropShapes variant="hero" />
-        <div className="relative mx-auto grid max-w-[1360px] items-center gap-8 px-4 pb-11 pt-9 sm:px-6 sm:pb-12 sm:pt-11 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] lg:gap-12 lg:px-8 lg:pb-14 lg:pt-12">
-          <div>
-            <h1 className="gl-display text-[2.45rem] text-white sm:text-[3.15rem] lg:text-[3.45rem] xl:text-[3.85rem]">
+        <div className="relative mx-auto grid max-w-[1360px] grid-cols-1 items-center gap-7 px-4 pb-9 pt-7 sm:gap-8 sm:px-6 sm:pb-12 sm:pt-11 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] lg:gap-12 lg:px-8 lg:pb-14 lg:pt-12">
+          <div className="min-w-0">
+            <h1 className="gl-display text-[clamp(2.05rem,10.6vw,2.45rem)] text-white sm:text-[3.15rem] lg:text-[3.45rem] xl:text-[3.85rem]">
               A shelf for the things you&apos;re{" "}
               <span className="gl-mark">done with</span>.
             </h1>
-            <p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/85 sm:text-[16.5px]">
+            <p className="mt-3.5 max-w-xl text-[15.5px] leading-[1.65] text-white/85 sm:mt-4 sm:text-[16.5px] sm:leading-relaxed">
               GreenList is a shared board for Baguio. Give away what you no longer need, sell it
               cheap, or swap it with a neighbor. Or find something you do need without buying it
               new.
@@ -83,30 +86,32 @@ export function LandingView() {
             <form
               onSubmit={submitSearch}
               role="search"
-              className="mt-5 flex max-w-xl items-center gap-1.5 rounded-[12px] bg-white p-1.5 shadow-[0_16px_36px_-18px_rgba(0,0,0,0.55)]"
+              className="mt-5 flex max-w-xl flex-col gap-1.5 rounded-[12px] bg-white p-1.5 shadow-[0_16px_36px_-18px_rgba(0,0,0,0.55)] min-[400px]:flex-row min-[400px]:items-center"
             >
-              <label htmlFor="hero-search" className="sr-only">
-                Search the board
-              </label>
-              <Search className="ml-2 size-[18px] shrink-0 text-ink-soft" aria-hidden />
-              <input
-                id="hero-search"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="What are you looking for?"
-                className="h-11 min-w-0 flex-1 bg-transparent px-1.5 text-[15px] text-ink outline-none placeholder:text-ink-soft"
-              />
+              <div className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5">
+                <label htmlFor="hero-search" className="sr-only">
+                  Search the board
+                </label>
+                <Search className="ml-2 size-[18px] shrink-0 text-ink-soft" aria-hidden />
+                <input
+                  id="hero-search"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="What are you looking for?"
+                  className="h-11 min-w-0 flex-1 bg-transparent px-1.5 text-[15px] text-ink outline-none placeholder:text-ink-soft"
+                />
+              </div>
               <button
                 type="submit"
-                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[8px] bg-lime px-4 font-heading text-[14px] font-extrabold text-ink transition-colors hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine sm:px-5"
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-lime px-4 font-heading text-[14px] font-extrabold text-ink transition-colors hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine min-[400px]:px-5"
               >
                 <Search className="size-4" aria-hidden />
                 Search
               </button>
             </form>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            <div className="mt-4 flex flex-col gap-2.5 min-[460px]:flex-row min-[460px]:flex-wrap min-[460px]:items-center">
               <Link href="/browse" className={primaryLinkClass}>
                 <LayoutGrid className="size-4" strokeWidth={2.4} aria-hidden />
                 Browse the board
@@ -115,7 +120,7 @@ export function LandingView() {
               <button
                 type="button"
                 onClick={handlePost}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[8px] border border-white/40 px-5 font-heading text-[15px] font-bold text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                className={`${secondaryLinkClass} border-white/40 text-white hover:border-white hover:bg-white/10`}
               >
                 <Plus className="size-4" strokeWidth={2.6} aria-hidden />
                 Post something
@@ -129,7 +134,7 @@ export function LandingView() {
             </p>
           </div>
 
-          <figure className="relative mx-auto w-full max-w-[560px] lg:justify-self-end">
+          <figure className="relative mx-auto w-full min-w-0 max-w-[560px] lg:justify-self-end">
             <div className="rotate-[-1.5deg] rounded-[16px] bg-white p-2 shadow-[0_30px_60px_-24px_rgba(0,0,0,0.65)] sm:p-2.5">
               <Image
                 src="/photos/hero-freecycle.jpg"
@@ -137,7 +142,7 @@ export function LandingView() {
                 width={1080}
                 height={561}
                 priority
-                sizes="(min-width: 1024px) 560px, (min-width: 640px) 560px, 92vw"
+                sizes="(min-width: 640px) 560px, 92vw"
                 className="h-auto w-full rounded-[10px] object-cover"
               />
             </div>
@@ -228,7 +233,7 @@ export function LandingView() {
           </h2>
           <figure className="mx-auto max-w-[940px]">
             <div className="relative pb-8 sm:pb-12">
-              <div className="w-[88%] rotate-[-1.1deg] overflow-hidden rounded-[12px] border border-line bg-white shadow-[0_36px_70px_-32px_rgba(14,75,54,0.5)] sm:rounded-[16px]">
+              <div className="w-full rotate-[-0.8deg] overflow-hidden rounded-[12px] border border-line bg-white shadow-[0_36px_70px_-32px_rgba(14,75,54,0.5)] sm:w-[88%] sm:rotate-[-1.1deg] sm:rounded-[16px]">
                 <div
                   aria-hidden
                   className="flex items-center gap-2 border-b border-line bg-paper px-3 py-2 sm:px-4 sm:py-2.5"
@@ -247,19 +252,19 @@ export function LandingView() {
                   alt="The GreenList board on a laptop: a search bar and filter sidebar beside rows of neighbor listings."
                   width={2880}
                   height={1800}
-                  sizes="(min-width: 1024px) 760px, (min-width: 640px) 70vw, 80vw"
+                  sizes="(min-width: 1024px) 800px, (min-width: 640px) 82vw, 92vw"
                   className="h-auto w-full"
                 />
               </div>
 
-              <div className="absolute bottom-0 right-0 w-[28%] max-w-[210px] rotate-[2.4deg] sm:w-[23%]">
+              <div className="absolute bottom-0 right-0 w-[34%] max-w-[170px] rotate-[2deg] sm:w-[23%] sm:max-w-[210px] sm:rotate-[2.4deg]">
                 <div className="rounded-[1.4rem] border-[4px] border-ink bg-ink p-0.5 shadow-[0_26px_50px_-18px_rgba(14,75,54,0.65)] sm:rounded-[2rem] sm:border-[6px] sm:p-1">
                   <Image
                     src="/preview/listing-mobile.webp"
                     alt="A GreenList listing on a phone: a free emerald sofa with photos, details, and an Ask for it button."
                     width={1170}
                     height={2532}
-                    sizes="(min-width: 640px) 210px, 28vw"
+                    sizes="(min-width: 640px) 210px, 34vw"
                     className="h-auto w-full rounded-[1.1rem] sm:rounded-[1.55rem]"
                   />
                 </div>
@@ -271,14 +276,14 @@ export function LandingView() {
             </figcaption>
           </figure>
 
-          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="mt-4 flex flex-col gap-2.5 min-[460px]:flex-row min-[460px]:flex-wrap min-[460px]:items-center min-[460px]:justify-center sm:mt-5">
             <Link href="/browse" className={primaryLinkClass}>
               Browse the board
               <ArrowRight className="size-4" strokeWidth={2.4} aria-hidden />
             </Link>
             <Link
               href="/post"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[8px] border border-line-strong bg-white px-5 font-heading text-[15px] font-bold text-pine transition-colors hover:border-pine hover:bg-pine-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"
+              className={`${secondaryLinkClass} border-line-strong bg-white text-pine hover:border-pine hover:bg-pine-soft focus-visible:outline-pine`}
             >
               <Plus className="size-4" strokeWidth={2.6} aria-hidden />
               Post something
