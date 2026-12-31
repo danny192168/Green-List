@@ -41,7 +41,7 @@ const STORY_PARAGRAPHS = [
   "I don't remember exactly where I first heard about it, but some people in Japan keep a small shared shelf in their apartment building — maybe by the lobby or the hallway. You leave something you don't need anymore. Someone else takes it. Nobody has to throw away something that still works, and the place stays a little less crowded.",
   "That idea stuck with me. I kept looking around and seeing the same thing everywhere: things that are still useful get thrown out, or they sit in a corner for years while we wish we had more space. It feels wasteful, but honestly, it's also just annoying.",
   "So GreenList is my attempt at moving that shared shelf online. Instead of one shelf in one building that only a few people walk past, the whole city can use it. Post something you're done with, and someone nearby can ask for it. Maybe someday there will be real shelf corners around Baguio too. For now, the shelf is here.",
-  "GreenList is still a very new idea. It's not finished, and it probably doesn't have everything you'd expect yet. If you try it and something feels confusing or missing, tell me. The suggestions board below is there for exactly that.",
+  "GreenList is still a very new idea. It's not finished, and it probably doesn't have everything you'd expect yet. If you try it and something feels confusing or missing, tell me. The ideas and bug boards below are there for exactly that.",
 ];
 
 export function LandingView() {
@@ -287,7 +287,7 @@ export function LandingView() {
         </div>
       </section>
 
-      {/* Contribute: ideas, donations, GitHub */}
+      {/* Contribute: ideas, bugs, donations, GitHub */}
       <ContributeSection />
     </main>
   );

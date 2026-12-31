@@ -55,10 +55,13 @@ function SignInForm() {
     router.push(next);
   };
 
+  const isContributeNext = ["#contribute", "#share-an-idea", "#report-a-bug", "#make-a-donation"].some(
+    (hash) => next.includes(hash),
+  );
   const nextNote = next.startsWith("/saved")
     ? "Sign in to see what you've saved."
-    : next.includes("#contribute")
-      ? "Sign in to share an idea or upvote suggestions."
+    : isContributeNext
+      ? "Sign in to share an idea, report a bug, or like posts."
       : next.startsWith("/listing/")
         ? "Sign in to ask for it, save it, or come back to it later."
         : next.startsWith("/inbox") || next.startsWith("/my-listings")
