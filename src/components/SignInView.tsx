@@ -57,11 +57,13 @@ function SignInForm() {
 
   const nextNote = next.startsWith("/saved")
     ? "Sign in to see what you've saved."
-    : next.startsWith("/listing/")
-      ? "Sign in to ask for it, save it, or come back to it later."
-      : next.startsWith("/inbox") || next.startsWith("/my-listings")
-        ? "Sign in to see your inbox and the things you've posted."
-        : "Sign in to save things, ask for them, and keep track of what you've posted.";
+    : next.includes("#contribute")
+      ? "Sign in to share an idea or upvote suggestions."
+      : next.startsWith("/listing/")
+        ? "Sign in to ask for it, save it, or come back to it later."
+        : next.startsWith("/inbox") || next.startsWith("/my-listings")
+          ? "Sign in to see your inbox and the things you've posted."
+          : "Sign in to save things, ask for them, and keep track of what you've posted.";
 
   const signUpHref = next === "/" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`;
 

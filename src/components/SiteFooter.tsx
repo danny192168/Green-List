@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RotateCcw } from "lucide-react";
+import { ExternalLink, RotateCcw } from "lucide-react";
 import { Wordmark } from "@/components/Wordmark";
 import { useGreenList } from "@/lib/store";
+import { SUPPORT_CONFIG } from "@/lib/support";
 
 const AUTH_ROUTES = ["/sign-in", "/sign-up"];
 
@@ -34,8 +35,8 @@ export function SiteFooter() {
             <Wordmark />
           </Link>
           <p className="max-w-xs text-[13px] leading-snug text-ink-soft">
-            A local board for the stuff you&apos;re done with. Front-end mockup — sample listings
-            and photos from Unsplash. No real payments or handoffs. Baguio, Benguet · 2026
+            A local board for the stuff you&apos;re done with. Front-end mockup — sample listings,
+            no real payments or handoffs. Baguio, Benguet · 2026
           </p>
         </div>
 
@@ -61,6 +62,15 @@ export function SiteFooter() {
                 {link.label}
               </Link>
             ))}
+            <a
+              href={SUPPORT_CONFIG.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 font-heading text-[13.5px] font-bold text-pine transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine lg:min-h-9"
+            >
+              GitHub
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
           </nav>
           <button
             type="button"
