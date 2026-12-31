@@ -6,8 +6,10 @@ import { Button } from "@astryxdesign/core/Button";
 import {
   ArrowRight,
   Clock3,
+  Eye,
   LayoutList,
   MessageCircle,
+  MousePointerClick,
   PackageCheck,
   Search,
 } from "lucide-react";
@@ -45,7 +47,9 @@ function ClaimLine({ claim }: { claim: Claim }) {
 }
 
 function ListingRow({ listing, onAvailable, onPending, onGiven }: RowProps) {
-  const { now, users, claims, threads, isThreadUnread, currentUser } = useGreenList();
+  const { now, users, claims, threads, isThreadUnread, currentUser, listingStats } =
+    useGreenList();
+  const stats = listingStats[listing.id] ?? { views: 0, clicks: 0 };
   const timing = getTiming(listing, now);
   const expired = listing.status === "active" && timing.kind === "expired";
   const flag = listing.status === "active" ? deadlineFlag(timing) : null;
@@ -110,6 +114,16 @@ function ListingRow({ listing, onAvailable, onPending, onGiven }: RowProps) {
         </h3>
         <p className="truncate text-[12.5px] leading-snug text-ink-soft">
           {listing.area}, {listing.city} · {listing.condition}
+        </p>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] font-semibold text-ink-soft">
+          <span className="inline-flex items-center gap-1">
+            <Eye className="size-3.5 text-pine" aria-hidden />
+            {stats.views} {stats.views === 1 ? 'view' : 'views'}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <MousePointerClick className="size-3.5 text-pine" aria-hidden />
+            {stats.clicks} {stats.clicks === 1 ? 'click' : 'clicks'}
+          </span>
         </p>
 
         {askers.size > 0 ? (

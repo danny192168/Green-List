@@ -21,7 +21,16 @@ import {
   Upload,
 } from 'lucide-react';
 import { DealTag } from '@/components/DealTag';
-import { AREAS_BY_CITY, CATEGORIES, CITIES, POST_CONDITIONS, TAG_SUGGESTIONS, type City } from '@/lib/mock-data';
+import {
+  AREAS_BY_CITY,
+  CATEGORIES,
+  CITIES,
+  MAX_TAG_LENGTH,
+  MAX_TAGS,
+  POST_CONDITIONS,
+  TAG_SUGGESTIONS,
+  type City,
+} from '@/lib/mock-data';
 import { useGreenList } from '@/lib/store';
 import { exactEnd } from '@/lib/time';
 import type { CategoryId, DealType, Photo } from '@/lib/types';
@@ -102,6 +111,8 @@ export function PostView() {
   const [price, setPrice] = useState('');
   const [swapFor, setSwapFor] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState('');
+  const [tagNote, setTagNote] = useState<string | null>(null);
 
   const [city, setCity] = useState<City>('Baguio');
   const [area, setArea] = useState('');
@@ -203,10 +214,49 @@ export function PostView() {
   };
 
   const toggleTag = (tag: string) => {
-    setTags((prev) =>
-      prev.includes(tag) ? prev.filter((item) => item !== tag) : prev.length >= 5 ? prev : [...prev, tag],
-    );
+    const existing = tags.find((item) => item.toLowerCase() === tag.toLowerCase());
+    if (existing) {
+      setTagNote(null);
+      setTags((prev) => prev.filter((item) => item.toLowerCase() !== tag.toLowerCase()));
+      return;
+    }
+    if (tags.length >= MAX_TAGS) {
+      setTagNote(`You can add up to ${MAX_TAGS} tags.`);
+      return;
+    }
+    setTagNote(null);
+    setTags((prev) => [...prev, tag]);
   };
+
+  const addTypedTag = () => {
+    const cleaned = tagDraft.trim().replace(/\s+/g, ' ').slice(0, MAX_TAG_LENGTH);
+    if (!cleaned) {
+      setTagNote('Type a tag first.');
+      return;
+    }
+    const match = tags.find((item) => item.toLowerCase() === cleaned.toLowerCase());
+    if (match) {
+      setTagNote('That tag is already on this listing.');
+      return;
+    }
+    if (tags.length >= MAX_TAGS) {
+      setTagNote(`You can add up to ${MAX_TAGS} tags.`);
+      return;
+    }
+    const suggestion = TAG_SUGGESTIONS.find(
+      (item) => item.toLowerCase() === cleaned.toLowerCase(),
+    );
+    setTags((prev) => [...prev, suggestion ?? cleaned]);
+    setTagDraft('');
+    setTagNote(null);
+  };
+
+  const tagChoices = [
+    ...TAG_SUGGESTIONS,
+    ...tags.filter(
+      (tag) => !TAG_SUGGESTIONS.some((item) => item.toLowerCase() === tag.toLowerCase()),
+    ),
+  ];
 
   const next = () => {
     setAttempted(true);
@@ -618,15 +668,20 @@ export function PostView() {
 
             <fieldset>
               <legend className="text-[13px] font-semibold leading-snug text-ink">
-                Tags <span className="font-normal text-ink-soft">· optional, up to 5</span>
+                Tags{' '}
+                <span className="font-normal text-ink-soft">
+                  · optional, up to {MAX_TAGS}
+                </span>
               </legend>
               <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
-                Tags help neighbors find things later. Pick anything that fits.
+                Tags help neighbors find things later. Pick a few, or type your own.
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {TAG_SUGGESTIONS.map((tag) => {
-                  const active = tags.includes(tag);
-                  const full = !active && tags.length >= 5;
+                {tagChoices.map((tag) => {
+                  const active = tags.some(
+                    (item) => item.toLowerCase() === tag.toLowerCase(),
+                  );
+                  const full = !active && tags.length >= MAX_TAGS;
                   return (
                     <button
                       key={tag}
@@ -645,6 +700,49 @@ export function PostView() {
                   );
                 })}
               </div>
+              <div className="mt-2.5 flex flex-col gap-1.5 sm:flex-row">
+                <label htmlFor="post-custom-tag" className="sr-only">
+                  Add your own tag
+                </label>
+                <input
+                  id="post-custom-tag"
+                  type="text"
+                  value={tagDraft}
+                  maxLength={MAX_TAG_LENGTH}
+                  onChange={(event) => {
+                    setTagDraft(event.target.value);
+                    if (tagNote) setTagNote(null);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      addTypedTag();
+                    }
+                  }}
+                  placeholder="Add your own tag"
+                  autoComplete="off"
+                  aria-describedby="post-custom-tag-help"
+                  className={`${inputClass()} sm:flex-1`}
+                />
+                <button
+                  type="button"
+                  onClick={addTypedTag}
+                  disabled={tags.length >= MAX_TAGS}
+                  className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-pine bg-white px-4 font-heading text-[13px] font-bold text-pine transition-colors hover:bg-pine-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  Add tag
+                </button>
+              </div>
+              <p
+                id="post-custom-tag-help"
+                className={`mt-1 text-[12px] leading-snug ${
+                  tagNote ? 'text-red-700' : 'text-ink-soft'
+                }`}
+                role={tagNote ? 'status' : undefined}
+              >
+                {tagNote ??
+                  `Up to ${MAX_TAGS} tags, ${MAX_TAG_LENGTH} characters each. Tap a selected tag to remove it.`}
+              </p>
             </fieldset>
           </div>
         ) : null}

@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { SEED_LISTINGS, USERS } from './mock-data';
+import { MAX_TAG_LENGTH, MAX_TAGS, SEED_LISTINGS, SEED_LISTING_STATS, USERS } from './mock-data';
 import { threadIdFor } from './messaging';
 import { isPubliclyListed } from './time';
 import type {
@@ -19,6 +19,7 @@ import type {
   ClaimKind,
   DealType,
   Listing,
+  ListingStats,
   Message,
   MockUser,
   Photo,
@@ -48,7 +49,7 @@ export interface NewListingInput {
 }
 
 interface StoredState {
-  version: 3;
+  version: 4;
   baseAt: number;
   currentUserId: string;
   signedIn: boolean;
@@ -59,6 +60,8 @@ interface StoredState {
   messages: Message[];
   /** threadId → userId → timestamp of the last time they opened the thread. */
   threadReads: Record<string, Record<string, number>>;
+  /** listingId → private owner stats (views, ask-button clicks). */
+  listingStats: Record<string, ListingStats>;
   customListings: Listing[];
 }
 
@@ -79,6 +82,7 @@ interface GreenListContextValue {
   listings: Listing[];
   publicListings: Listing[];
   savedIds: Set<string>;
+  listingStats: Record<string, ListingStats>;
   claims: Claim[];
   threads: Thread[];
   messages: Message[];
@@ -89,6 +93,8 @@ interface GreenListContextValue {
   signOut: () => void;
   toggleSaved: (listingId: string) => void;
   isSaved: (listingId: string) => boolean;
+  recordListingView: (listingId: string) => void;
+  recordListingClick: (listingId: string) => void;
   claimFor: (listingId: string, userId?: string) => Claim | undefined;
   claimsForListing: (listingId: string) => Claim[];
   sendClaim: (input: SendClaimInput) => Claim;
@@ -108,7 +114,7 @@ function makeSeed(baseAt: number): StoredState {
   const blueClaimAt = baseAt - 3 * 60 * 60 * 1000;
   const stoolClaimAt = baseAt - 45 * 60 * 1000;
   return {
-    version: 3,
+    version: 4,
     baseAt,
     currentUserId: 'maya',
     signedIn: true,
@@ -170,8 +176,31 @@ function makeSeed(baseAt: number): StoredState {
       [mayaThread]: { maya: baseAt - 90 * 60 * 1000, priya: baseAt },
       [jonahThread]: { jonah: baseAt - 25 * 60 * 1000 },
     },
+    listingStats: Object.fromEntries(
+      Object.entries(SEED_LISTING_STATS).map(([id, stats]) => [id, { ...stats }]),
+    ),
     customListings: [],
   };
+}
+
+function fallbackStats(listingId: string): ListingStats {
+  return SEED_LISTING_STATS[listingId] ?? { views: 0, clicks: 0 };
+}
+
+/** Trimmed, de-duplicated, capped tags ready to save on a listing. */
+function cleanTags(tags: string[]): string[] | undefined {
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const raw of tags) {
+    const tag = raw.trim().slice(0, MAX_TAG_LENGTH);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cleaned.push(tag);
+    if (cleaned.length >= MAX_TAGS) break;
+  }
+  return cleaned.length ? cleaned : undefined;
 }
 
 function giverIdFor(
@@ -224,7 +253,7 @@ function readStoredState(): StoredState {
     if (!raw) return makeSeed(Date.now());
     const parsed = JSON.parse(raw) as Partial<StoredState>;
     const valid =
-      parsed.version === 3 &&
+      parsed.version === 4 &&
       typeof parsed.baseAt === 'number' &&
       Date.now() - parsed.baseAt < STALE_AFTER_MS &&
       typeof parsed.currentUserId === 'string' &&
@@ -236,10 +265,11 @@ function readStoredState(): StoredState {
       Array.isArray(parsed.threads) &&
       Array.isArray(parsed.messages) &&
       isRecord(parsed.threadReads) &&
+      isRecord(parsed.listingStats) &&
       Array.isArray(parsed.customListings);
     if (!valid) return makeSeed(Date.now());
     return {
-      version: 3,
+      version: 4,
       baseAt: parsed.baseAt!,
       currentUserId: parsed.currentUserId!,
       signedIn: parsed.signedIn!,
@@ -249,6 +279,7 @@ function readStoredState(): StoredState {
       threads: parsed.threads as Thread[],
       messages: parsed.messages as Message[],
       threadReads: parsed.threadReads as Record<string, Record<string, number>>,
+      listingStats: parsed.listingStats as Record<string, ListingStats>,
       customListings: parsed.customListings as Listing[],
     };
   } catch {
@@ -318,6 +349,7 @@ export function GreenListProvider({ children }: { children: ReactNode }) {
   }, [listings, now, ready]);
 
   const savedIds = useMemo(() => new Set(stored?.savedIds ?? []), [stored?.savedIds]);
+  const listingStats = useMemo(() => stored?.listingStats ?? {}, [stored?.listingStats]);
   const claims = useMemo(() => stored?.claims ?? [], [stored?.claims]);
   const threads = useMemo(() => stored?.threads ?? [], [stored?.threads]);
   const messages = useMemo(() => stored?.messages ?? [], [stored?.messages]);
@@ -383,6 +415,34 @@ export function GreenListProvider({ children }: { children: ReactNode }) {
   const isSaved = useCallback(
     (listingId: string) => savedIds.has(listingId),
     [savedIds],
+  );
+
+  const bumpListingStat = useCallback((listingId: string, field: keyof ListingStats) => {
+    setStored((prev) => {
+      if (!prev) return prev;
+      const giverId = giverIdFor(listingId, prev.customListings);
+      if (!giverId) return prev;
+      // The owner's own visits and taps never inflate their numbers.
+      if (prev.signedIn && prev.currentUserId === giverId) return prev;
+      const current = prev.listingStats[listingId] ?? fallbackStats(listingId);
+      return {
+        ...prev,
+        listingStats: {
+          ...prev.listingStats,
+          [listingId]: { ...current, [field]: current[field] + 1 },
+        },
+      };
+    });
+  }, []);
+
+  const recordListingView = useCallback(
+    (listingId: string) => bumpListingStat(listingId, 'views'),
+    [bumpListingStat],
+  );
+
+  const recordListingClick = useCallback(
+    (listingId: string) => bumpListingStat(listingId, 'clicks'),
+    [bumpListingStat],
   );
 
   const claimFor = useCallback(
@@ -481,7 +541,7 @@ export function GreenListProvider({ children }: { children: ReactNode }) {
         description: input.description.trim(),
         category: input.category,
         condition: input.condition,
-        tags: input.tags.length ? input.tags : undefined,
+        tags: cleanTags(input.tags),
         dealType: input.dealType,
         price: input.dealType === 'sale' ? input.price : undefined,
         swapFor: input.dealType === 'swap' ? input.swapFor?.trim() : undefined,
@@ -598,6 +658,7 @@ export function GreenListProvider({ children }: { children: ReactNode }) {
       listings,
       publicListings,
       savedIds,
+      listingStats,
       claims,
       threads,
       messages,
@@ -609,6 +670,8 @@ export function GreenListProvider({ children }: { children: ReactNode }) {
       signOut,
       toggleSaved,
       isSaved,
+      recordListingView,
+      recordListingClick,
       claimFor,
       claimsForListing,
       sendClaim,
@@ -630,6 +693,7 @@ export function GreenListProvider({ children }: { children: ReactNode }) {
       listings,
       publicListings,
       savedIds,
+      listingStats,
       claims,
       threads,
       messages,
@@ -637,6 +701,8 @@ export function GreenListProvider({ children }: { children: ReactNode }) {
       isThreadUnread,
       toggleSaved,
       isSaved,
+      recordListingView,
+      recordListingClick,
       claimFor,
       claimsForListing,
       sendClaim,

@@ -1,4 +1,4 @@
-import type { Category, MockUser, SeedListing } from './types';
+import type { Category, ListingStats, MockUser, SeedListing } from './types';
 import { DAY, HOUR, MINUTE } from './time';
 
 export const CITY_NAME = 'Baguio';
@@ -48,7 +48,39 @@ export const TAG_SUGGESTIONS = [
   'Kids',
   'Moving',
   'Bundle',
+  'Lighting',
+  'Decor',
+  'Kitchen',
+  'Tools',
+  'Plants',
+  'Sports',
 ] as const;
+
+/** How many tags one listing can carry, and how long a typed tag can be. */
+export const MAX_TAGS = 8;
+export const MAX_TAG_LENGTH = 20;
+
+/**
+ * Demo view and click counts for the seeded listings, so the owner's
+ * numbers have something to show before anyone visits in this browser.
+ * Listings posted in the app start at zero.
+ */
+export const SEED_LISTING_STATS: Record<string, ListingStats> = {
+  'emerald-sofa': { views: 86, clicks: 9 },
+  'noise-cancelling-headphones': { views: 64, clicks: 8 },
+  'polaroid-onestep2': { views: 52, clicks: 7 },
+  'blue-stoneware': { views: 41, clicks: 5 },
+  'mustard-chair': { views: 37, clicks: 4 },
+  'ceramic-canisters': { views: 29, clicks: 3 },
+  'design-books': { views: 22, clicks: 2 },
+  'pendant-lamp': { views: 34, clicks: 3 },
+  'steel-road-bike': { views: 96, clicks: 12 },
+  'shell-chair': { views: 27, clicks: 2 },
+  'painted-stool': { views: 45, clicks: 6 },
+  'knitwear-bundle': { views: 39, clicks: 5 },
+  'smartwatch': { views: 58, clicks: 7 },
+  'grey-metal-lamp': { views: 33, clicks: 4 },
+};
 
 export const LANDING_AREAS = [
   'Trancoville',

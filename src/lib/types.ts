@@ -61,6 +61,12 @@ export interface Listing
   graceEndsAt: number | null;
 }
 
+/** Private seller-side numbers: page visits and taps on the ask button. */
+export interface ListingStats {
+  views: number;
+  clicks: number;
+}
+
 export type ClaimKind = 'claim' | 'offer' | 'swap';
 
 export interface Claim {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -18,11 +18,13 @@ import {
   ChevronRight,
   Clock3,
   Copy,
+  Eye,
   HandHeart,
   Heart,
   Info,
   MapPin,
   MessageCircle,
+  MousePointerClick,
   PackageCheck,
   SearchX,
   Settings2,
@@ -391,20 +393,35 @@ export function ListingDetail({ listingId }: { listingId: string }) {
     currentUser,
     signedIn,
     savedIds,
+    listingStats,
     toggleSaved,
     claimFor,
     threads,
     setListingStatus,
     ensureThread,
+    recordListingView,
+    recordListingClick,
   } = useGreenList();
   const backHref = useLastBrowseHref();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const listing = ready ? listings.find((item) => item.id === listingId) : undefined;
+  const viewerKey = signedIn ? currentUser.id : 'guest';
+  const countedViewRef = useRef<string | null>(null);
+
+  // Count one visit per viewer each time this detail page opens (the store skips owners).
+  useEffect(() => {
+    if (!ready || !listing) return;
+    const key = `${listing.id}:${viewerKey}`;
+    if (countedViewRef.current === key) return;
+    countedViewRef.current = key;
+    recordListingView(listing.id);
+  }, [ready, listing, viewerKey, recordListingView]);
 
   if (!ready) return <DetailSkeleton />;
-
-  const listing = listings.find((item) => item.id === listingId);
   if (!listing) return <MissingListing />;
+
+  const stats = listingStats[listing.id] ?? { views: 0, clicks: 0 };
 
   const giver = giverFor(listing);
   const isGiver = signedIn && listing.giverId === currentUser.id;
@@ -448,6 +465,13 @@ export function ListingDetail({ listingId }: { listingId: string }) {
     const id = ensureThread(listing.id);
     if (id) router.push(`/inbox/${encodeURIComponent(id)}`);
   };
+
+  const openAskDialog = () => {
+    recordListingClick(listing.id);
+    setDialogOpen(true);
+  };
+
+  const countAskClick = () => recordListingClick(listing.id);
 
   // --- Manage menu for the giver ---------------------------------------------
   const manageItems: DropdownMenuOption[] = [];
@@ -558,6 +582,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
               size="lg"
               href={signInHref}
               as={Link}
+              onClick={countAskClick}
               icon={<primary.Icon className="size-4.5" aria-hidden />}
               className="flex-1"
             />
@@ -716,7 +741,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
             variant="primary"
             size="lg"
             icon={<primary.Icon className="size-4.5" aria-hidden />}
-            onClick={() => setDialogOpen(true)}
+            onClick={openAskDialog}
             className="flex-1"
           />
           <Button
@@ -946,7 +971,45 @@ export function ListingDetail({ listingId }: { listingId: string }) {
               </div>
             </div>
 
-            <div className="border-t border-line pt-4">{actionZone}</div>
+            <div className="border-t border-line pt-4">
+              {isGiver ? (
+                <div className="mb-4 rounded-[10px] bg-pine-soft px-3.5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-heading text-[13px] font-extrabold text-ink">
+                      Listing insights
+                    </p>
+                    <span className="rounded-full bg-white px-2 py-0.5 font-heading text-[11px] font-bold leading-none text-pine">
+                      Only you
+                    </span>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <div className="rounded-[8px] bg-white px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft">
+                        <Eye className="size-3.5 text-pine" aria-hidden />
+                        Views
+                      </p>
+                      <p className="mt-1 font-heading text-[1.35rem] font-black leading-none tabular-nums text-ink">
+                        {stats.views}
+                      </p>
+                    </div>
+                    <div className="rounded-[8px] bg-white px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft">
+                        <MousePointerClick className="size-3.5 text-pine" aria-hidden />
+                        Clicks
+                      </p>
+                      <p className="mt-1 font-heading text-[1.35rem] font-black leading-none tabular-nums text-ink">
+                        {stats.clicks}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-[12px] leading-snug text-ink-soft">
+                    Views are visits to this page from other people. Clicks are taps on the
+                    “{primary.label}” button.
+                  </p>
+                </div>
+              ) : null}
+              {actionZone}
+            </div>
           </div>
         </aside>
 
@@ -1005,7 +1068,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
                 variant="primary"
                 size="lg"
                 icon={<primary.Icon className="size-4.5" aria-hidden />}
-                onClick={() => setDialogOpen(true)}
+                onClick={openAskDialog}
                 className="flex-1"
               />
               <button
@@ -1035,6 +1098,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
                 size="lg"
                 href={signInHref}
                 as={Link}
+                onClick={countAskClick}
                 icon={<primary.Icon className="size-4.5" aria-hidden />}
                 className="flex-1"
               />
