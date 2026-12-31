@@ -43,7 +43,7 @@ export function ContributeSection() {
           </h2>
           <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-white/85">
             GreenList is still new, and it&apos;s being built by a really small team. There are a
-            few ways you can help — share an idea, report a bug, make a donation, or contribute on
+            few ways you can help: share an idea, report a bug, make a donation, or contribute on
             GitHub. Pick whichever fits.
           </p>
         </div>
@@ -83,7 +83,7 @@ export function ContributeSection() {
               </h3>
               <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-white/80">
                 Have a suggestion, a new feature, or a small improvement in mind? Post it here and
-                like ideas you&apos;d like to see. Sign in to post or like — you can post
+                like ideas you&apos;d like to see. Sign in to post or like. You can post
                 anonymously.
               </p>
             </div>
@@ -107,7 +107,7 @@ export function ContributeSection() {
               </h3>
               <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-white/80">
                 Something broken, confusing, or not working the way it should? Tell us what
-                happened. Sign in to post or like — you can post anonymously.
+                happened. Sign in to post or like. You can post anonymously.
               </p>
             </div>
           </div>

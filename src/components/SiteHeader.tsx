@@ -176,7 +176,7 @@ export function SiteHeader() {
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
               aria-label="Search the board"
-              placeholder="Search the board — try “lamp”"
+              placeholder="Search the board (try “lamp”)"
               className="h-9 w-full rounded-full border border-transparent bg-white pl-9 pr-3 text-[13.5px] text-ink placeholder:text-ink-soft focus:border-lime focus:outline-none focus:ring-2 focus:ring-lime/70"
             />
           </div>

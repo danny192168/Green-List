@@ -5,7 +5,7 @@ import { BrowseSkeleton, BrowseView } from '@/components/BrowseView';
 export const metadata: Metadata = {
   title: 'Browse the board',
   description:
-    'Everything neighbors are passing on in Baguio right now — free, for sale, or up for a swap.',
+    'Everything neighbors are passing on in Baguio right now. Free, for sale, or up for a swap.',
 };
 
 export default function BrowsePage() {

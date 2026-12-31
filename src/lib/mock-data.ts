@@ -119,7 +119,7 @@ export const SEED_LISTINGS: SeedListing[] = [
     id: 'emerald-sofa',
     title: 'Emerald velvet sofa',
     description:
-      "Three-seater in emerald green with solid wooden legs. It's comfortable, the frame is solid, and the cushions still have plenty of life. There's one small mark on the back that you'd never see against a wall. We're rearranging the living room and simply don't have space for it. Free to anyone who can collect this evening — bring a friend and a van.",
+      "Three-seater in emerald green with solid wooden legs. It's comfortable, the frame is solid, and the cushions still have plenty of life. There's one small mark on the back that you'd never see against a wall. We're rearranging the living room and simply don't have space for it. Free to anyone who can collect this evening. Bring a friend and a van.",
     category: 'furniture',
     condition: 'Good, one small mark on the back',
     tags: ['Furniture', 'Living room', 'Free'],

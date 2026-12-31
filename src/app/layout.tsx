@@ -14,7 +14,7 @@ import { defaultThemeSlug, themes, themeModes } from "../astryx-themes";
 
 export const metadata: Metadata = {
   title: {
-    default: "GreenList — give it away, sell it cheap, or swap it",
+    default: "GreenList: give it away, sell it cheap, or swap it",
     template: "%s · GreenList",
   },
   description:

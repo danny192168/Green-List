@@ -32,7 +32,7 @@ const COPY: Record<
     title: 'Ask for this',
     submit: 'Send request',
     noteLabel: 'Your note',
-    notePlaceholder: 'Hi! I could pick this up tomorrow afternoon — would that work?',
+    notePlaceholder: 'Hi! I could pick this up tomorrow afternoon. Would that work?',
     noteHelp: 'A line about when you could collect it helps them say yes.',
   },
   offer: {
@@ -40,14 +40,14 @@ const COPY: Record<
     submit: 'Send offer',
     noteLabel: 'Add a note',
     notePlaceholder: "Hi! I'm free most evenings this week…",
-    noteHelp: 'Optional — a quick hello goes a long way.',
+    noteHelp: 'Optional. A quick hello goes a long way.',
   },
   swap: {
     title: 'Offer a swap',
     submit: 'Send swap idea',
     noteLabel: 'Add a note',
     notePlaceholder: "Hi! I have a monstera that's outgrown its pot…",
-    noteHelp: 'Optional — say a little about the swap or when you could meet.',
+    noteHelp: 'Optional. Say a little about the swap or when you could meet.',
   },
 };
 
@@ -104,18 +104,18 @@ export function ClaimDialog({ listing, giver, isOpen, onOpenChange }: ClaimDialo
 
   let nextStep: string;
   if (kind === 'offer') {
-    nextStep = `Offers are just messages until ${giver.shortName} accepts. You'll pay in person when you pick it up — GreenList doesn't handle payments.`;
+    nextStep = `Offers are just messages until ${giver.shortName} accepts. You'll pay in person when you pick it up. GreenList doesn't handle payments.`;
   } else if (kind === 'swap') {
     nextStep = `Nothing's settled until ${giver.shortName} says yes to the swap. If you agree, you arrange the handoff between yourselves.`;
   } else {
-    nextStep = `Asking doesn't lock it in. ${giver.shortName} has to accept first — then it's reserved for you and the clock stops.`;
+    nextStep = `Asking doesn't lock it in. ${giver.shortName} has to accept first. After that it's reserved for you and the clock stops.`;
   }
 
   let timingNote: string | null = null;
   if (timing.kind === 'endingSoon' || timing.kind === 'grace' || timing.kind === 'graceLastCall') {
-    timingNote = `This one's ending soon. Sending this doesn't stop the clock — if ${giver.shortName} hasn't replied by the deadline, it gets one extra day, and after that it comes off the board.`;
+    timingNote = `This one's ending soon. Sending this doesn't stop the clock. If ${giver.shortName} hasn't replied by the deadline, it gets one extra day, and after that it comes off the board.`;
   } else if (timing.kind === 'lastCall') {
-    timingNote = `This one's in its last hour. Sending this doesn't stop the clock — if ${giver.shortName} hasn't replied by the deadline, your request gets them one extra day.`;
+    timingNote = `This one's in its last hour. Sending this doesn't stop the clock. If ${giver.shortName} hasn't replied by the deadline, your request gets them one extra day.`;
   } else if (timing.kind === 'scheduled' && timing.effectiveEndsAt != null) {
     timingNote = `If ${giver.shortName} hasn't accepted by ${relativeEndPhrase(
       timing.effectiveEndsAt,

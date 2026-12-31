@@ -120,7 +120,7 @@ function makeSeed(baseAt: number): StoredState {
         fromUserId: 'maya',
         kind: 'claim',
         message:
-          "Hi Priya — I'd love these for our kitchen. I could pick them up tomorrow afternoon if that works.",
+          "Hi Priya! I'd love these for our kitchen. I could pick them up tomorrow afternoon if that works.",
         createdAt: blueClaimAt,
       },
       {
@@ -154,7 +154,7 @@ function makeSeed(baseAt: number): StoredState {
         id: 'msg-seed-blue-1',
         threadId: mayaThread,
         senderId: 'priya',
-        body: "Hi Maya — tomorrow afternoon works. I'm home after 1pm, so just knock.",
+        body: "Hi Maya! Tomorrow afternoon works. I'm home after 1pm, so just knock.",
         createdAt: baseAt - 2 * 60 * 60 * 1000,
       },
       {

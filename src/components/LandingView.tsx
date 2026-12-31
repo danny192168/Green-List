@@ -38,7 +38,7 @@ const HOW_IT_WORKS: { title: string; body: string; Icon: LucideIcon }[] = [
 ];
 
 const STORY_PARAGRAPHS = [
-  "I don't remember exactly where I first heard about it, but some people in Japan keep a small shared shelf in their apartment building — maybe by the lobby or the hallway. You leave something you don't need anymore. Someone else takes it. Nobody has to throw away something that still works, and the place stays a little less crowded.",
+  "I don't remember exactly where I first heard about it, but some people in Japan keep a small shared shelf in their apartment building, maybe by the lobby or the hallway. You leave something you don't need anymore. Someone else takes it. Nobody has to throw away something that still works, and the place stays a little less crowded.",
   "That idea stuck with me. I kept looking around and seeing the same thing everywhere: things that are still useful get thrown out, or they sit in a corner for years while we wish we had more space. It feels wasteful, but honestly, it's also just annoying.",
   "So GreenList is my attempt at moving that shared shelf online. Instead of one shelf in one building that only a few people walk past, the whole city can use it. Post something you're done with, and someone nearby can ask for it. Maybe someday there will be real shelf corners around Baguio too. For now, the shelf is here.",
   "GreenList is still a very new idea. It's not finished, and it probably doesn't have everything you'd expect yet. If you try it and something feels confusing or missing, tell me. The ideas and bug boards below are there for exactly that.",
@@ -76,7 +76,7 @@ export function LandingView() {
             </h1>
             <p className="mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/85 sm:text-[16.5px]">
               GreenList is a shared board for Baguio. Give away what you no longer need, sell it
-              cheap, or swap it with a neighbor — or find something you do need without buying
+              cheap, or swap it with a neighbor. Or find something you do need without buying it
               new.
             </p>
 
@@ -133,7 +133,7 @@ export function LandingView() {
             <div className="rotate-[-1.5deg] rounded-[16px] bg-white p-2 shadow-[0_30px_60px_-24px_rgba(0,0,0,0.65)] sm:p-2.5">
               <Image
                 src="/photos/hero-freecycle.jpg"
-                alt="Second-hand clothes, baby items, textbooks, and a sofa — examples of things neighbors pass on instead of throwing away."
+                alt="Second-hand clothes, baby items, textbooks, and a sofa: examples of things neighbors pass on instead of throwing away."
                 width={1080}
                 height={561}
                 priority
@@ -142,7 +142,7 @@ export function LandingView() {
               />
             </div>
             <figcaption className="mx-auto mt-5 max-w-[440px] text-center text-[13px] leading-snug text-white/80 sm:mt-6">
-              Clothes, baby gear, textbooks, furniture — all things neighbors pass on.
+              Clothes, baby gear, textbooks, furniture. All things neighbors pass on.
             </figcaption>
           </figure>
         </div>
@@ -267,7 +267,7 @@ export function LandingView() {
             </div>
 
             <figcaption className="mx-auto mt-5 max-w-[560px] text-center text-[13.5px] leading-relaxed text-ink-soft sm:mt-6">
-              Real screens from the board — browse on a laptop, a listing on a phone.
+              Real screens from the board: browse on a laptop, a listing on a phone.
             </figcaption>
           </figure>
 

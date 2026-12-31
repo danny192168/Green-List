@@ -79,8 +79,8 @@ export function SavedView() {
             Saved for <span className="gl-mark">later</span>
           </h1>
           <p className="mt-1 max-w-xl text-[13.5px] leading-relaxed text-ink-soft sm:text-[14.5px]">
-            A shortlist of things you might want. Saving doesn&apos;t hold an item — someone else
-            can still ask for it — so don&apos;t wait too long if it has a deadline.
+            A shortlist of things you might want. Saving doesn&apos;t hold an item, so someone else
+            can still ask for it. Don&apos;t wait too long if it has a deadline.
           </p>
         </div>
         <p

@@ -133,7 +133,7 @@ export function PostView() {
 
   const errors = {
     photos: photos.length === 0 ? 'Add at least one photo. The first one is the thumbnail.' : null,
-    title: title.trim().length < 3 ? 'Add a short title — at least 3 characters.' : null,
+    title: title.trim().length < 3 ? 'Add a short title (at least 3 characters).' : null,
     description:
       description.trim().length < 10
         ? 'Add a few lines about the item and its condition.'
@@ -143,7 +143,7 @@ export function PostView() {
     area: area.trim().length < 2 ? 'Add the area or barangay.' : null,
     pickupNote:
       pickupNote.trim().length < 5
-        ? 'Add a pickup note — where and when works.'
+        ? 'Add a pickup note so people know where and when.'
         : null,
     deadline:
       deadlineChoice === 'custom' && !(deadlineTs && deadlineTs > now)
@@ -292,7 +292,7 @@ export function PostView() {
   const previewDeadline =
     deadlineTs && deadlineTs > now
       ? exactEnd(deadlineTs)
-      : 'No deadline — stays up until it’s gone';
+      : 'Stays up until it’s gone';
 
   return (
     <main className="mx-auto max-w-[860px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-14 lg:pt-6">
@@ -361,8 +361,8 @@ export function PostView() {
               </span>
             </div>
             <p className="mt-1 max-w-xl text-[13.5px] leading-relaxed text-ink-soft">
-              Up to {MAX_PHOTOS} photos. The first photo is the thumbnail — use “Make cover” to pick
-              a different one. Drag photos here or choose from your device.
+              Up to {MAX_PHOTOS} photos. The first photo is the thumbnail. Use “Make cover” to
+              pick a different one. Drag photos here or choose from your device.
             </p>
 
             <div
@@ -621,7 +621,7 @@ export function PostView() {
                 Tags <span className="font-normal text-ink-soft">· optional, up to 5</span>
               </legend>
               <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
-                Tags help neighbors find things later — pick anything that fits.
+                Tags help neighbors find things later. Pick anything that fits.
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {TAG_SUGGESTIONS.map((tag) => {

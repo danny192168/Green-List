@@ -97,7 +97,7 @@ export function SocialAuth({ next }: { next: string }) {
         />
         <div className="mt-4 flex flex-col gap-3">
           <p className="text-[14px] leading-relaxed text-ink-soft">
-            Social sign-in isn&apos;t connected yet. Pick a demo account to continue as — nothing
+            Social sign-in isn&apos;t connected yet. Pick a demo account to continue as. Nothing
             leaves this browser.
           </p>
           <div className="flex flex-col gap-2">

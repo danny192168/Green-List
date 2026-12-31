@@ -33,7 +33,7 @@ function SignUpForm() {
   const nameError =
     attempted && !nameValid
       ? name.trim()
-        ? "That looks a little short — use the name neighbors should see."
+        ? "That looks a little short. Use the name neighbors should see."
         : "Enter the name neighbors should see."
       : null;
   const emailError =
@@ -176,7 +176,7 @@ function SignUpForm() {
         </form>
 
         <p className="mt-4 border-t border-line pt-3.5 text-center text-[13px] leading-snug text-ink-soft">
-          Mockup only —{" "}
+          Just a mockup, so{" "}
           <Link
             href={signInHref}
             className="inline-flex min-h-11 items-center font-heading font-bold text-pine underline decoration-pine/35 underline-offset-4 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine"

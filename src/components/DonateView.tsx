@@ -66,7 +66,7 @@ export function DonateView() {
               </h1>
               <p className="mt-2.5 max-w-[62ch] text-[15px] leading-relaxed text-white/85">
                 GreenList is free to use, and it&apos;s built by a really small team. Donations
-                help keep the site online and make it bigger — any amount is very much appreciated
+                help keep the site online and help it grow. Any amount is very much appreciated
                 ❤️. Donating is optional.
               </p>
             </div>

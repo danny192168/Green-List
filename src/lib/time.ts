@@ -234,7 +234,7 @@ export function deadlineBanner(timing: Timing, now: number, isGiver: boolean): s
     case 'endingSoon':
       return `Ends ${relativeEndPhrase(timing.effectiveEndsAt, now)}. Still up for grabs if you want it.`;
     case 'lastCall':
-      return `Last call. Ends ${relativeEndPhrase(timing.effectiveEndsAt, now)} — ${formatTimeLeft(
+      return `Last call. Ends ${relativeEndPhrase(timing.effectiveEndsAt, now)}, with ${formatTimeLeft(
         timing.msLeft!,
       )} left.`;
     case 'grace':
@@ -249,11 +249,11 @@ export function deadlineBanner(timing: Timing, now: number, isGiver: boolean): s
           )}.`;
     case 'graceLastCall':
       return isGiver
-        ? `Extra 24 hours added because someone's waiting on your reply. Last call — it ends ${relativeEndPhrase(
+        ? `Extra 24 hours added because someone's waiting on your reply. Last call. It ends ${relativeEndPhrase(
             timing.effectiveEndsAt,
             now,
           )}.`
-        : `An extra day was added. Last call — it ends ${relativeEndPhrase(
+        : `An extra day was added. Last call. It ends ${relativeEndPhrase(
             timing.effectiveEndsAt,
             now,
           )}.`;

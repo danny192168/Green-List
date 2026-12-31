@@ -149,7 +149,7 @@ function ListingRow({ listing, onAvailable, onPending, onGiven }: RowProps) {
           </ul>
         ) : listing.status === "pending" || listing.status === "active" ? (
           <p className="text-[12.5px] leading-snug text-ink-soft">
-            No requests yet — it&apos;s on the board for neighbors to find.
+            No requests yet. It&apos;s on the board for neighbors to find.
           </p>
         ) : null}
 
@@ -242,7 +242,7 @@ export function MyListingsView() {
               Sign in to see your listings
             </h1>
             <p className="mx-auto max-w-md text-[14px] leading-relaxed text-ink-soft">
-              Everything you&apos;ve posted lives with your account — on the board, pending, or
+              Everything you&apos;ve posted lives with your account: on the board, pending, or
               already handed over.
             </p>
           </div>

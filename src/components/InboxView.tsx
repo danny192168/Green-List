@@ -280,7 +280,7 @@ function ConversationRow({
   const snippet = lastMessage
     ? `${lastMessage.senderId === other.id ? "" : "You: "}${lastMessage.body}`
     : claim
-      ? `${claimTitle(claim)}${claim.message ? ` — “${claim.message}”` : ""}`
+      ? `${claimTitle(claim)}${claim.message ? `: “${claim.message}”` : ""}`
       : "No messages yet";
 
   return (

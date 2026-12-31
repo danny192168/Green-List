@@ -35,8 +35,8 @@ export function SiteFooter() {
             <Wordmark />
           </Link>
           <p className="max-w-xs text-[13px] leading-snug text-ink-soft">
-            A local board for the stuff you&apos;re done with. Front-end mockup — sample listings,
-            no real payments or handoffs. Baguio, Benguet · 2026
+            A local board for the stuff you&apos;re done with. Front-end mockup with sample
+            listings. No real payments or handoffs yet. Baguio, Benguet · 2026
           </p>
         </div>
 

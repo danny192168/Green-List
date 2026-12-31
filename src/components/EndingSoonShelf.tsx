@@ -89,8 +89,8 @@ export function EndingSoonShelf({
               Ending soon
             </h2>
             <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-ink-soft sm:text-[14px]">
-              These have a clock on them. When the time runs out they come off the board — unless
-              someone&apos;s already waiting, and the giver gets one extra day.
+              These have a clock on them. When the time runs out they come off the board, unless
+              someone&apos;s already waiting. In that case the giver gets one extra day.
             </p>
           </div>
           {showAllLink ? (

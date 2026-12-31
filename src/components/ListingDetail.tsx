@@ -51,7 +51,7 @@ import type { Claim, DealType, MockUser, Photo } from '@/lib/types';
 
 function deadlineDetail(endsAt: number | null, timing: Timing, status: string): string {
   if (status === 'pending') return 'Paused while marked as pending';
-  if (status === 'given') return 'Handed over — off the board';
+  if (status === 'given') return 'Handed over, off the board';
   if (timing.kind === 'closed') {
     if (status === 'reserved') {
       return endsAt ? `Stopped when reserved · was ${exactEnd(endsAt)}` : 'Stopped when reserved';
@@ -59,7 +59,7 @@ function deadlineDetail(endsAt: number | null, timing: Timing, status: string): 
     return endsAt ? `Ended ${exactEnd(endsAt)}` : "Until it's gone";
   }
   if (timing.kind === 'expired' && endsAt != null) return `Ended ${exactEnd(endsAt)}`;
-  if (timing.effectiveEndsAt == null) return "Until it's gone — no deadline";
+  if (timing.effectiveEndsAt == null) return "Stays up until it's gone";
   if (timing.inGrace) return `Extra day · ${exactEnd(timing.effectiveEndsAt)}`;
   return exactEnd(timing.effectiveEndsAt);
 }
@@ -481,7 +481,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
       manageItems.push({
         id: 'given',
         label: 'Mark as given',
-        description: 'Off the board — you handed it over',
+        description: 'Off the board because you handed it over',
         icon: <PackageCheck className="size-4" aria-hidden />,
         onClick: () => setListingStatus(listing.id, 'given'),
       });
@@ -594,7 +594,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
             tone="positive"
             icon={<Clock3 className="size-4" aria-hidden />}
             title="Marked as pending"
-            body="The clock is paused and new requests are off. Once you've handed it over, mark it as given — or put it back on the board if plans fall through."
+            body="The clock is paused and new requests are off. Once you've handed it over, mark it as given. If plans fall through, put it back on the board."
           />
           {manageMenu}
         </div>
@@ -626,7 +626,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
           tone="coral"
           icon={<CalendarClock className="size-4" aria-hidden />}
           title="No one claimed this one"
-          body="That's alright — it happens. It's off the public board now, so neighbors can't ask for it anymore."
+          body="That's alright, it happens. It's off the public board now, so neighbors can't ask for it anymore."
         />
       );
     } else {
@@ -670,7 +670,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
             tone="positive"
             icon={<Check className="size-4" strokeWidth={3} aria-hidden />}
             title="Reserved for you"
-            body={`${giver.shortName} said yes, and the clock is stopped. Message ${giver.shortName} to agree on a pickup — ${giver.replyTime.toLowerCase()}.`}
+            body={`${giver.shortName} said yes, and the clock is stopped. Message ${giver.shortName} to agree on a pickup. ${giver.replyTime}.`}
           />
           {openChatLink}
         </div>
@@ -701,7 +701,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
     if (listing.dealType === 'free') {
       helper = urgent
         ? `Asking doesn't lock it in. If ${giver.shortName} hasn't accepted by the deadline, your request gets them one extra day to reply.`
-        : `Asking doesn't lock it in. ${giver.shortName} has to accept first — then it's reserved for you and the clock stops.`;
+        : `Asking doesn't lock it in. ${giver.shortName} has to accept first. After that it's reserved for you and the clock stops.`;
     } else if (listing.dealType === 'sale') {
       helper = `Offers are just messages until ${giver.shortName} accepts. You pay in person or by GCash when you pick it up.`;
     } else {
@@ -768,7 +768,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
     barSummary = pending
       ? { icon: <Clock3 className="size-4" aria-hidden />, text: 'Pending pickup' }
       : given
-        ? { icon: <PackageCheck className="size-4" aria-hidden />, text: 'Given — off the board' }
+        ? { icon: <PackageCheck className="size-4" aria-hidden />, text: 'Given and off the board' }
         : listing.status === 'active' && timing.kind !== 'expired'
           ? null
           : { icon: <CalendarClock className="size-4" aria-hidden />, text: 'Off the board' };
@@ -785,7 +785,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
           : listing.status === 'expired' || timing.kind === 'expired'
             ? {
                 icon: <CalendarClock className="size-4" aria-hidden />,
-                text: 'Ended — no one claimed it',
+                text: 'Ended with no claim',
               }
             : {
                 icon: <span className="size-2 rounded-full bg-ink" aria-hidden />,
@@ -794,7 +794,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
   } else if (pending) {
     barSummary = { icon: <Clock3 className="size-4" aria-hidden />, text: 'Pending pickup' };
   } else if (given) {
-    barSummary = { icon: <PackageCheck className="size-4" aria-hidden />, text: 'Given — off the board' };
+    barSummary = { icon: <PackageCheck className="size-4" aria-hidden />, text: 'Given and off the board' };
   } else if (listing.status === 'reserved') {
     barSummary =
       listing.reservedForUserId === currentUser.id
@@ -803,7 +803,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
   } else if (listing.status === 'expired' || timing.kind === 'expired') {
     barSummary = {
       icon: <CalendarClock className="size-4" aria-hidden />,
-      text: 'Time ran out — off the board',
+      text: 'Time ran out, so it left the board',
     };
   } else if (myClaim) {
     barSummary = {
@@ -995,7 +995,7 @@ export function ListingDetail({ listingId }: { listingId: string }) {
         </section>
       </div>
 
-      {/* Mobile sticky action bar — replaces the tab bar on listing pages */}
+      {/* Mobile sticky action bar (replaces the tab bar on listing pages) */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(16,35,26,0.35)] backdrop-blur-md lg:hidden">
         <div className="mx-auto flex h-[64px] max-w-lg items-center gap-2.5 px-4">
           {isActionable ? (
